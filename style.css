@@ -351,3 +351,7 @@ body > .mute.over-title { visibility: hidden }
 /* Fit full month names on narrow screens at the same 16px size. */
 @media (max-width: 360px) { .credits { font-variation-settings: "wdth" 120 } }
 @media (max-width: 310px) { .credits { font-variation-settings: "wdth" 100 } }
+
+/* The square Outline artwork remains intact on wide and tall cards. */
+.outline { background: #252525 }
+.outline img { object-fit: contain }

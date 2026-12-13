@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outline</title>
+<style>
+* { box-sizing:border-box }
+html,body { width:100%;height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:#000 }
+body { display:grid;place-items:center;background:#000 url('./projects/outline/01.webp') center/contain no-repeat }
+canvas { display:block;width:100%;height:100%;touch-action:none;opacity:0;outline:none }
+body.ready canvas { opacity:1 }
+body.loading::after { content:"";position:fixed;left:0;right:0;bottom:0;height:4px;background:linear-gradient(#a1ff00,#a1ff00) left/36% 100% no-repeat #000;animation:progress .78s ease-in-out infinite alternate;pointer-events:none }
+@keyframes progress { to { background-position:right } }
+@media(prefers-reduced-motion:reduce){body.loading::after{animation:none}}
+</style>
+</head>
+<body class="loading">
+<canvas id="c" tabindex="0" aria-label="Outline 3D"></canvas>
+<script src="https://cdn.jsdelivr.net/npm/three@0.120.1/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.120.1/examples/js/loaders/GLTFLoader.js"></script>
+<script>
+(() => {
+  'use strict';
+  const canvas = document.getElementById('c');
+  const modelURL = 'https://raw.githubusercontent.com/Godwasill/my3d/main/secretroom-flip.gltf';
+  let renderer, scene, camera, raf = 0, loaded = false, failed = false;
+  let tx = 0, ty = 0, cx = 0, cy = 0, drag = null, last = 0;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const timeout = setTimeout(fail, 25000);
+  function fail() {
+    failed = true;
+    clearTimeout(timeout);
+    cancelAnimationFrame(raf);
+    document.body.classList.remove('loading','ready');
+  }
+  function resize() {
+    if (!renderer || failed) return;
+    const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight);
+    camera.aspect = w / h;
+    // Retain the original camera framing, including on narrow phone displays.
+    camera.position.z = 700 * Math.max(1, 0.95 / camera.aspect);
+    camera.updateProjectionMatrix();
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+    renderer.setSize(w, h, false);
+  }
+  function move(e) {
+    if (e.pointerType === 'mouse') {
+      const r = canvas.getBoundingClientRect();
+      tx = clamp((e.clientX - r.left) / r.width * 2 - 1, -1, 1) * 240;
+      ty = clamp(1 - (e.clientY - r.top) / r.height * 2, -1, 1) * 180;
+    } else if (drag && drag.id === e.pointerId) {
+      tx = clamp(drag.x + (e.clientX - drag.sx) * 1.2, -240, 240);
+      ty = clamp(drag.y - (e.clientY - drag.sy) * 1.2, -180, 180);
+    }
+  }
+  canvas.addEventListener('pointerdown', e => {
+    if (!e.isPrimary || e.pointerType === 'mouse') return;
+    drag = {id:e.pointerId,sx:e.clientX,sy:e.clientY,x:tx,y:ty};
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', move);
+  function end(e) { if (drag?.id === e.pointerId) drag = null; }
+  canvas.addEventListener('pointerup', end);
+  canvas.addEventListener('pointercancel', end);
+  canvas.addEventListener('lostpointercapture', end);
+  canvas.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { tx = 0; ty = 0; } });
+  document.addEventListener('keydown', e => {
+    const command = {Escape:'escape',ArrowLeft:'previous',ArrowRight:'next'}[e.key];
+    if (command) { e.preventDefault(); parent.postMessage('outline:' + command, '*'); }
+  });
+  function draw(now) {
+    if (!loaded || failed || document.hidden) return;
+    const dt = Math.min(100, last ? now-last : 16.67);
+    last = now;
+    const k = reduced.matches ? 1 : 1 - Math.pow(.99, dt / 16.67);
+    cx += (tx-cx)*k;
+    cy += (ty-cy)*k;
+    camera.position.x = cx;
+    camera.position.y = cy;
+    camera.lookAt(0,0,0);
+    try { renderer.render(scene,camera); } catch { fail(); return; }
+    raf = requestAnimationFrame(draw);
+  }
+  function resume() {
+    cancelAnimationFrame(raf);
+    last = 0;
+    if (loaded && !failed && !document.hidden) raf = requestAnimationFrame(draw);
+  }
+  document.addEventListener('visibilitychange', resume);
+  window.addEventListener('resize', resize);
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); fail(); });
+  window.addEventListener('pagehide', () => {
+    cancelAnimationFrame(raf);
+    renderer?.dispose();
+  });
+  try {
+    if (!window.THREE || !THREE.GLTFLoader) throw Error('WebGL dependencies unavailable');
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x000000);
+    camera = new THREE.PerspectiveCamera(40,1,1,5000);
+    camera.position.set(0,0,700);
+    camera.lookAt(0,0,0);
+    scene.add(new THREE.AmbientLight(0xffffff,5));
+    const directional = new THREE.DirectionalLight(0xffffff,1);
+    directional.position.set(0,1,0);
+    scene.add(directional);
+    for (const [x,y,z] of [[0,300,500],[500,100,0],[0,100,-500],[-5000,300,0]]) {
+      const light = new THREE.PointLight(0xffffff,1);
+      light.position.set(x,y,z);
+      scene.add(light);
+    }
+    renderer = new THREE.WebGLRenderer({canvas,antialias:true});
+    resize();
+    new THREE.GLTFLoader().load(modelURL, gltf => {
+      if (failed) return;
+      const model = gltf.scene.children[0] || gltf.scene;
+      model.scale.set(120,120,120);
+      scene.add(gltf.scene);
+      clearTimeout(timeout);
+      loaded = true;
+      document.body.classList.remove('loading');
+      document.body.classList.add('ready');
+      resume();
+    }, undefined, fail);
+  } catch { fail(); }
+})();
+</script>
+</body>
+</html>

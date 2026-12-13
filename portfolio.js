@@ -355,6 +355,17 @@ function bindAudio() {
 }
 
 let current, count, index;
+let sceneFrame = null;
+function removeScene() {
+  sceneFrame?.remove();
+  sceneFrame = null;
+}
+window.addEventListener('message', event => {
+  if (!sceneFrame || event.source !== sceneFrame.contentWindow || !gallery.open) return;
+  if (event.data === 'outline:escape') dismiss();
+  else if (event.data === 'outline:previous') showSlide(index - 1);
+  else if (event.data === 'outline:next') showSlide(index + 1);
+});
 function updateTrack() {
   if (!canvas.classList.contains('long')) return;
   const h = scrollArea.clientHeight;
@@ -369,7 +380,7 @@ function updateTrack() {
 const images = new Map();
 function prepareImage(i) {
   const item = current.items[i];
-  if (item.video) return null;
+  if (item.video || item.scene) return null;
   if (images.has(i)) return images.get(i);
   const img = new Image();
   img.className = 'slide';
@@ -413,13 +424,22 @@ function showSlide(position) {
   index = (position + count) % count;
   const item = current.items[index];
   stage.querySelector('video')?.remove();
-  canvas.hidden = !!item.video;
+  removeScene();
+  canvas.hidden = !!(item.video || item.scene);
   canvas.classList.toggle('long', !!item.long);
   scrollArea.scrollTop = 0;
   track.hidden = true;
   scrollHint.removeAttribute('hidden');
   slide = prepareImage(index);
-  if (item.video) {
+  if (item.scene) {
+    canvas.removeAttribute('aria-busy');
+    scrollArea.replaceChildren();
+    sceneFrame = document.createElement('iframe');
+    sceneFrame.title = text('Outline — виртуальное пространство', 'Outline — virtual space');
+    sceneFrame.setAttribute('sandbox', 'allow-scripts');
+    sceneFrame.src = item.src;
+    stage.append(sceneFrame);
+  } else if (item.video) {
     canvas.removeAttribute('aria-busy');
     scrollArea.replaceChildren();
     const movie = document.createElement('video');
@@ -538,6 +558,7 @@ loadCatalogue(main,ru).then(() => {
 }).catch(error => console.warn('Using built-in portfolio', error));
 
 function dismiss() {
+  removeScene();
   if (frame) {
     disconnect?.();
     disconnect = syncProject = null;
@@ -592,7 +613,7 @@ gallery.onclick = event => {
 let start;
 stage.ontouchstart = event => {
   start = null;
-  if (frame || event.touches.length !== 1 || event.target.closest('.track, video')) return;
+  if (frame || sceneFrame || event.touches.length !== 1 || event.target.closest('.track, video, iframe')) return;
   const finger = event.touches[0];
   const long = canvas.classList.contains('long') && scrollArea.contains(event.target);
   start = {
@@ -609,7 +630,7 @@ stage.addEventListener('touchmove', event => {
 }, {passive:false});
 stage.ontouchcancel = () => { start = null; };
 stage.ontouchend = event => {
-  if (!start || frame) return;
+  if (!start || frame || sceneFrame) return;
   const {x,y,top,bottom} = start;
   start = null;
   const dx = event.changedTouches[0].clientX - x;

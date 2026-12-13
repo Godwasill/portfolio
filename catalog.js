@@ -23,6 +23,28 @@ async function loadCatalogue(main, ru) {
   }
   for (const [id, entry] of groups) {
     const {images, clips, slides, page} = entry;
+    // Outline replaces the print in place only after all six local images exist.
+    if (id === 'outline') {
+      const card = main.querySelector('[data-id="reality"], [data-id="outline"]');
+      if (!card || ![1,2,3,4,5,6].every(n => slides.has(n))) continue;
+      const first = slides.get(1).src;
+      const label = 'Outline';
+      const img = new Image();
+      img.src = first;
+      img.alt = label;
+      img.loading = 'lazy';
+      card.querySelector('picture, img').replaceWith(img);
+      card.dataset.id = id;
+      card.classList.remove('print');
+      card.classList.add('outline');
+      card.setAttribute('aria-label', label);
+      card.items = [1,2,3,4,5,6].map(n => slides.get(n));
+      card.items.push({src:'assets/outline-room.html?v=' + version, scene:true});
+      card.href = first;
+      card.dataset.slides = card.items.length;
+      delete card.dataset.project;
+      continue;
+    }
     const info = projects?.[id] || {};
     let card = main.querySelector('[data-id="' + id + '"]');
     const existing = !!card;
