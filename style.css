@@ -1,0 +1,113 @@
+@font-face {
+  font-family: "Roboto Flex";
+  src: url("assets/fonts/roboto-flex.woff2") format("woff2");
+  font-weight: 100 1000;
+  font-display: swap;
+}
+
+* { box-sizing: border-box }
+:root { --lime: #a1ff00; --gray: #c3c3c3 }
+body { margin: 0; color: black; background: var(--gray); font-family: Arial, sans-serif }
+header, .contact { background: var(--lime); border-bottom: 1px solid black; padding-inline: 10px }
+header { container-type: inline-size; overflow: hidden }
+h1 {
+  margin: 0;
+  font: 1000 13.95cqw/1 "Roboto Flex", Arial, sans-serif;
+  font-variation-settings: "wdth" 151, "opsz" 144, "GRAD" 150;
+  letter-spacing: -.04em;
+  white-space: nowrap;
+}
+h1 span {
+  display: block;
+  height: 10.137cqw;
+  line-height: 10.137cqw;
+  transform-origin: left center;
+  transform: scaleX(1.119) translate(-.066em, .021em);
+}
+h1 span + span {
+  margin-top: 4px;
+  font-size: 14.32cqw;
+  height: 10.411cqw;
+  line-height: 10.411cqw;
+  transform: scaleX(1.363) translate(.018em, .021em);
+}
+
+main { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)) }
+.card {
+  display: block;
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: var(--gray);
+}
+.card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-right: 1px solid;
+  border-bottom: 1px solid;
+  color: black;
+  pointer-events: none;
+}
+.card img, .card video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.card video { opacity: 0 }
+.card video.ready { opacity: 1 }
+.print { background: #ff8ddf }
+.symbol { background: black }
+.azbil { background: #efefef }
+.print img, .symbol img, .azbil img { object-fit: contain }
+.metro, .xpanceo { background: black }
+.metro img, .xpanceo img { object-fit: contain }
+.ocean img { object-position: center 63% }
+.contact {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  display: grid;
+  grid-template-columns: repeat(5,minmax(0,1fr));
+  align-items: center;
+  gap: 20px;
+  min-height: 82px;
+}
+.contact img { width: 100%; height: auto; display: block }
+.contact:is(:hover, :focus-visible, :active) { background: black }
+.contact:is(:hover, :focus-visible, :active) img { filter: brightness(0) invert(1) }
+:focus-visible { outline: 3px solid white; outline-offset: -5px; z-index: 1 }
+@media (max-width: 1100px) {
+  main { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .card[aria-hidden]:nth-last-child(-n+2) { display: none }
+}
+@media (max-width: 620px) {
+  .card { aspect-ratio: 9 / 16 }
+  .synchron { background: #9f9f9f }
+  .synchron img { object-fit: contain }
+  .xpanceo img { object-fit: cover; object-position: 12% center }
+  .azbil img { object-fit: cover }
+}
+
+html:has(dialog[open]) { overflow: hidden }
+dialog {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  padding: 12px 12px max(12px,env(safe-area-inset-bottom));
+  background: rgba(0,0,0,.94);
+  color: black;
+}
+dialog[open] { display: grid; grid-template-rows: minmax(0,1fr) auto; gap: 12px }
+.slide { width: 100%; height: 100%; object-fit: contain; touch-action: pan-y pinch-zoom }
+nav { display: flex; justify-self: center; gap: 1px; align-items: stretch }
+button, output { background: var(--lime); border: 0; min-width: 50px; line-height: 48px; text-align: center }
+button { font-size: 28px; cursor: pointer; padding: 0 }
+button:hover, button:focus-visible { background: white; outline-color: black }
+output { padding: 0 12px; font-size: 16px }

@@ -1,29 +1,77 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>VASILIY KONKRET — Portfolio</title>
-<meta name="description" content="VASILIY KONKRET — проекты">
-<style>
-*{box-sizing:border-box}html{background:#d9d9d9;color:#111}body{margin:0;font:400 16px/1.2 Arial,Helvetica,sans-serif}
-header{height:36px;border-bottom:1px solid #111;display:flex;align-items:center;padding:0 12px}
-header a{color:inherit;text-decoration:none;font-size:16px;letter-spacing:.025em}
-.projects{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;background:#d9d9d9}
-.project{position:relative;display:grid;place-items:center;aspect-ratio:16/9;background:#080808;color:#fff;text-decoration:none;overflow:hidden;border-right:1px solid #111;border-bottom:1px solid #111}
-.project span{font-size:clamp(20px,3vw,48px);font-weight:400;letter-spacing:-.04em}
-.project img,.project video{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
-.project:focus-visible{outline:2px solid #fff;outline-offset:-4px;z-index:1}
-.project:hover span{text-decoration:underline;text-underline-offset:.18em}
-@media(max-width:1000px){.projects{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:600px){.projects{grid-template-columns:1fr}.project{aspect-ratio:9/16;border-right:0}}
-@media(prefers-reduced-motion:reduce){.project video{display:none}}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#a1ff00">
+  <title>Vasiliy Konkret — дизайн и интерактивные проекты</title>
+  <meta name="description" content="Портфолио Василия Конкрета. Айдентика, веб-дизайн, генеративная музыка и интерактивные пространства.">
+  <link rel="preload" href="assets/fonts/roboto-flex.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="portfolio.js"></script>
 </head>
 <body>
-<header><a href="./">VASILIY KONKRET</a></header>
-<main class="projects" aria-label="Проекты">
-<a class="project" href="https://godwasill.github.io/Gen-sounds/" aria-label="ПОСТ-ТЕХНО 2026 — открыть проект"><span>techno~</span></a>
-</main>
+  <header>
+    <h1 lang="en"><span>KONKRET</span> <span>VASILIY</span></h1>
+  </header>
+  <main aria-label="Проекты">
+    <a class="card" data-cover="gen1" href="https://godwasill.github.io/Gen-sounds/">
+      <picture>
+        <source media="(max-width:620px)" srcset="assets/covers/gen1-tall.webp">
+        <img src="assets/covers/gen1-wide.webp" alt="Техноголова — генератор техно" fetchpriority="high">
+      </picture>
+      <video muted playsinline loop preload="none" aria-hidden="true"></video>
+    </a>
+    <a class="card" data-cover="osm-expo" href="https://godwasill.github.io/SMS-3d/">
+      <picture>
+        <source media="(max-width:620px)" srcset="assets/covers/osm-expo-tall.webp">
+        <img src="assets/covers/osm-expo-wide.webp" alt="Общество сакральной машины — 3D-выставка" fetchpriority="high">
+      </picture>
+      <video muted playsinline loop preload="none" aria-hidden="true"></video>
+    </a>
+    <a class="card metro" href="assets/works/metro-1.webp" data-slides="3">
+      <picture>
+        <source media="(max-width:620px)" srcset="assets/works/metro-2.webp">
+        <img src="assets/works/metro.webp" alt="Metrobombing — капсульная коллекция">
+      </picture>
+    </a>
+    <a class="card synchron" href="assets/works/synchron-1.webp" data-slides="3">
+      <img src="assets/works/synchron.webp" alt="Synchron — айдентика">
+    </a>
+    <a class="card print" href="assets/works/reality-1.webp" data-slides="1">
+      <img src="assets/works/reality.webp" alt="Принт «Сражаться с реальностью больше не нужно»" loading="lazy">
+    </a>
+    <a class="card ocean" href="assets/works/ocean-1.webp" data-slides="3">
+      <img src="assets/works/ocean.webp" alt="Ocean — дизайн упаковки и графика" loading="lazy">
+    </a>
+    <a class="contact" href="https://t.me/raw_was" target="_blank" rel="noopener" lang="en" aria-label="Get in touch via Telegram">
+      <img src="assets/contact/right.svg" alt="">
+      <img src="assets/contact/get.svg" alt="Get">
+      <img src="assets/contact/in.svg" alt="in">
+      <img src="assets/contact/touch.svg" alt="touch">
+      <img src="assets/contact/left.svg" alt="">
+    </a>
+    <a class="card xpanceo" href="assets/works/xpanceo-1.webp" data-slides="3">
+      <img src="assets/works/xpanceo.webp" alt="XPANCEO — сайт умных контактных линз" loading="lazy">
+    </a>
+    <a class="card azbil" href="assets/works/azbil-1.webp" data-slides="3">
+      <img src="assets/works/azbil.webp" alt="Дарья Азбиль — сайт-портфолио" loading="lazy">
+    </a>
+    <a class="card symbol" href="assets/works/symbol-1.webp" data-slides="1">
+      <img src="assets/works/symbol.webp" alt="Symbol — графический знак" loading="lazy">
+    </a>
+    <div class="card" aria-hidden="true"></div>
+    <div class="card" aria-hidden="true"></div>
+    <div class="card" aria-hidden="true"></div>
+  </main>
+  <dialog aria-label="Просмотр работы">
+    <img class="slide" alt="">
+    <nav aria-label="Галерея">
+      <button type="button" class="prev" aria-label="Предыдущее изображение">←</button>
+      <output aria-live="polite"></output>
+      <button type="button" class="next" aria-label="Следующее изображение">→</button>
+      <button type="button" class="close" aria-label="Закрыть" autofocus>×</button>
+    </nav>
+  </dialog>
 </body>
 </html>
