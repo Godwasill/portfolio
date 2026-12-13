@@ -15,6 +15,7 @@ const reduced = matchMedia('(prefers-reduced-motion:reduce)');
 const canvas = gallery.querySelector('.canvas');
 const scrollArea = gallery.querySelector('.scroll');
 const track = gallery.querySelector('.track');
+const scrollHint = gallery.querySelector('.scroll-hint');
 const thumb = track.firstElementChild;
 const footer = document.querySelector('footer');
 const ru = /^ru(?:-|$)/i.test(navigator.language);
@@ -275,7 +276,10 @@ function finishImage() {
   updateTrack();
 }
 new ResizeObserver(updateTrack).observe(scrollArea);
-scrollArea.onscroll = updateTrack;
+scrollArea.onscroll = () => {
+  if (scrollArea.scrollTop > 0) scrollHint.setAttribute('hidden', '');
+  updateTrack();
+};
 function dragTrack(event) {
   const size = thumb.offsetHeight;
   const y = event.clientY - track.getBoundingClientRect().top - size / 2;
@@ -298,6 +302,7 @@ function showSlide(position) {
   canvas.classList.toggle('long', !!item.long);
   scrollArea.scrollTop = 0;
   track.hidden = true;
+  scrollHint.removeAttribute('hidden');
   slide = prepareImage(index);
   if (item.video) {
     canvas.removeAttribute('aria-busy');
