@@ -22,12 +22,9 @@ const text = (r, e) => ru ? r : e;
 
 if (!ru) {
   document.documentElement.lang = 'en';
-  document.title = 'Vasiliy Konkret — Design and interactive projects';
+  document.title = 'KONKRET VASILIY — Design and interactive projects';
   document.querySelector('meta[name=description]').content =
-    'Vasiliy Konkret’s portfolio. Visual identities, web design, generative music and interactive spaces.';
-  const words = document.querySelectorAll('h1 b');
-  words[0].textContent = 'KONKRET';
-  words[1].textContent = 'VASILIY';
+    'KONKRET VASILIY — Portfolio. Visual identities, web design, generative music and interactive spaces.';
   for (const img of document.querySelectorAll('img[data-en]')) img.alt = img.dataset.en;
   document.querySelector('.with-sound span').textContent = 'Sound on';
   document.querySelector('.no-sound span').textContent = 'Sound off';
