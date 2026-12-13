@@ -191,6 +191,8 @@ button.mute {
 nav .mute { position: absolute }
 .numbers [aria-current="true"] { color: var(--lime); background: black; border: 1px solid var(--lime) }
 @media (hover:hover) and (pointer:fine) {
+  /* Match both page edges if the browser still draws a bounce. */
+  html { overscroll-behavior-y: none; background: var(--lime) }
   .contact:hover { background: black; color: white }
   .contact:hover img { filter: brightness(0) invert(1) }
   nav button:hover, .external:hover, button.mute:hover { color: black; background: white }
