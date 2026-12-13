@@ -3,7 +3,7 @@ const intro = document.querySelector('.intro');
 const mute = document.querySelector('.mute');
 const gallery = document.querySelector('dialog');
 const stage = gallery.querySelector('.stage');
-const slide = gallery.querySelector('.slide');
+let slide = null;
 const external = gallery.querySelector('.external');
 const numbers = gallery.querySelector('.numbers');
 const nav = gallery.querySelector('nav');
@@ -65,40 +65,59 @@ mute.onclick = () => {
   else if (active && video.paused) startVideo();
 };
 
+let playRequest = 0;
 function startVideo() {
-  const card = active;
+  const request = ++playRequest;
+  active.setAttribute('aria-busy', 'true');
   video.play().catch(error => {
-    if (card !== active || error.name !== 'NotAllowedError' || !sound) return;
-    setSound(false);
-    video.play().catch(() => {}); // The linked poster remains usable.
+    if (request !== playRequest || !active) return;
+    if (error.name === 'NotAllowedError' && sound) {
+      setSound(false);
+      startVideo();
+    } else if (!video.error) {
+      active.removeAttribute('aria-busy');
+      video.classList.remove('ready');
+    }
   });
 }
+video.onwaiting = () => {
+  if (active && !video.paused && video.readyState < video.HAVE_FUTURE_DATA) {
+    active.setAttribute('aria-busy', 'true');
+  }
+};
+video.onplaying = () => {
+  if (!active || video.paused || video.readyState < video.HAVE_FUTURE_DATA) return;
+  active.removeAttribute('aria-busy');
+  video.classList.add('ready');
+};
+
 function playCover(card) {
   if (active === card) return;
+  ++playRequest;
+  active?.removeAttribute('aria-busy');
   video.pause();
+  video.classList.remove('ready');
   active = card;
-  if (!card) {
-    video.classList.remove('ready');
-    return;
-  }
-  card.append(video);
+  if (!card) return;
+  if (video.parentElement !== card) card.append(video);
   const path = 'assets/covers/' + card.dataset.cover;
   const primary = (phone.matches ? card.dataset.tall : card.dataset.wide)
     || path + (phone.matches ? '-tall.mp4' : '-wide.mp4');
-  const fallback = path + (phone.matches ? '-wide.mp4' : '-tall.mp4');
+  const fallback = (phone.matches ? card.dataset.wide : card.dataset.tall)
+    || path + (phone.matches ? '-wide.mp4' : '-tall.mp4');
   video.loop = hover.matches;
   video.muted = !sound;
-  video.onplaying = () => video.classList.add('ready');
   video.onerror = () => {
+    if (card !== active || !video.error) return;
     video.classList.remove('ready');
-    if (card !== active || video.src.endsWith(fallback)) return;
+    if (video.getAttribute('src') === fallback) {
+      card.removeAttribute('aria-busy');
+      return;
+    }
     video.src = fallback;
     startVideo();
   };
-  if (!video.src.endsWith(primary)) {
-    video.classList.remove('ready');
-    video.src = primary;
-  }
+  if (video.error || video.getAttribute('src') !== primary) video.src = primary;
   startVideo();
 }
 
@@ -106,12 +125,14 @@ function updateCovers() {
   if (!intro.hidden || document.hidden || gallery.open || reduced.matches || navigator.connection?.saveData) {
     return playCover(null);
   }
+  // Explicit mouse/keyboard selection wins even at the edge of the viewport.
+  if (hover.matches) {
+    return playCover(hovered?.matches(':hover, :focus-visible') ? hovered : null);
+  }
   let best = null;
   let distance = Infinity;
   for (let i = 0; i < cards.length; i++) {
     const card = cards[(touchIndex + i) % cards.length];
-    if (hover.matches && (card !== hovered ||
-      !(card.matches(':hover') || card.matches(':focus-visible')))) continue;
     const rect = card.getBoundingClientRect();
     const visible = Math.min(innerHeight, rect.bottom) - Math.max(0, rect.top);
     const delta = Math.abs((rect.top + rect.bottom - innerHeight) / 2);
@@ -153,11 +174,14 @@ main.addEventListener('pointerleave', () => setHovered(null));
 main.addEventListener('focusin', event => {
   if (event.target.matches(':focus-visible')) setHovered(event.target.closest('[data-cover]'));
 });
-main.addEventListener('focusout', () => setHovered(null));
+function restoreHover() {
+  if (!gallery.open) setHovered(main.querySelector('[data-cover]:hover'));
+}
+main.addEventListener('focusout', restoreHover);
+window.addEventListener('focus', restoreHover);
 window.addEventListener('blur', () => setHovered(null));
 phone.addEventListener('change', () => {
   playCover(null);
-  video.classList.remove('ready');
   updateCovers();
 });
 hover.addEventListener('change', () => {
@@ -225,10 +249,31 @@ function updateTrack() {
   thumb.style.height = size + 'px';
   thumb.style.transform = 'translateY(' + scrollArea.scrollTop / range * (h-size) + 'px)';
 }
-slide.onload = () => {
+// Each slide owns its image request. A late response cannot replace the selection.
+const images = new Map();
+function prepareImage(i) {
+  const item = current.items[i];
+  if (item.video) return null;
+  if (images.has(i)) return images.get(i);
+  const img = new Image();
+  img.className = 'slide';
+  img.draggable = false;
+  img.alt = (current.getAttribute('aria-label') || current.querySelector('img').alt)
+    + ' — ' + (i + 1) + '/' + count;
+  img.onload = img.onerror = () => {
+    if (!img.naturalWidth && images.get(i) === img) images.delete(i);
+    if (img === slide) finishImage();
+  };
+  img.src = item.src;
+  images.set(i, img);
+  return img;
+}
+function finishImage() {
+  canvas.removeAttribute('aria-busy');
+  slide.hidden = false;
   if (slide.naturalHeight > slide.naturalWidth * 2) canvas.classList.add('long');
   updateTrack();
-};
+}
 new ResizeObserver(updateTrack).observe(scrollArea);
 scrollArea.onscroll = updateTrack;
 function dragTrack(event) {
@@ -253,17 +298,32 @@ function showSlide(position) {
   canvas.classList.toggle('long', !!item.long);
   scrollArea.scrollTop = 0;
   track.hidden = true;
+  slide = prepareImage(index);
   if (item.video) {
+    canvas.removeAttribute('aria-busy');
+    scrollArea.replaceChildren();
     const movie = document.createElement('video');
     movie.controls = movie.playsInline = true;
     movie.muted = !sound;
     movie.src = item.src;
     stage.append(movie);
   } else {
-    slide.src = item.src;
-    slide.alt = (current.getAttribute('aria-label') || current.querySelector('img').alt)
-      + ' — ' + (index + 1) + '/' + count;
-    if (slide.complete) slide.onload();
+    slide.hidden = !slide.complete;
+    scrollArea.replaceChildren(slide);
+    if (slide.complete) finishImage();
+    else canvas.setAttribute('aria-busy', 'true');
+  }
+  if (count > 1) {
+    const next = (index + 1) % count;
+    const prev = (index + count - 1) % count;
+    for (const i of images.keys()) {
+      if (i !== index && i !== next && i !== prev) images.delete(i);
+    }
+    if (!navigator.connection?.saveData) {
+      for (const i of [next, prev]) {
+        if (!images.has(i)) prepareImage(i)?.decode().catch(() => {});
+      }
+    }
   }
   for (const [i, key] of [...numbers.children].entries()) {
     key.setAttribute('aria-current', String(i === index));
@@ -368,12 +428,16 @@ function dismiss() {
     mute.disabled = false;
     gallery.before(mute);
   }
-  slide.removeAttribute('src');
+  slide = null;
+  images.clear();
+  scrollArea.replaceChildren();
+  canvas.removeAttribute('aria-busy');
   mute.hidden = false;
   canvas.hidden = false;
   stage.querySelector('video')?.remove();
   numbers.replaceChildren();
   gallery.close();
+  restoreHover();
   updateCovers();
 }
 closeButton.onclick = dismiss;
