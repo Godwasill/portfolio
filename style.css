@@ -1,36 +1,66 @@
 @font-face {
   font-family: "Roboto Flex";
-  src: url("assets/fonts/roboto-flex.woff2") format("woff2");
+  src: url("assets/fonts/roboto-flex-ui.woff2") format("woff2");
   font-weight: 100 1000;
   font-display: swap;
 }
 
 * { box-sizing: border-box }
-:root { --lime: #a1ff00; --gray: #c3c3c3 }
-body { margin: 0; color: black; background: var(--gray); font-family: Arial, sans-serif }
+[hidden] { display: none !important }
+:root {
+  --lime: #a1ff00;
+  --gray: #c3c3c3;
+  --key: clamp(48px, 4vw, 64px);
+  --edge: max(12px, env(safe-area-inset-bottom));
+}
+body {
+  margin: 0;
+  color: black;
+  background: var(--gray);
+  font-family: "Roboto Flex", Arial, sans-serif;
+  font-variation-settings: "wdth" 151;
+}
+button { color: inherit; border: 0; padding: 0; font: inherit; cursor: pointer }
+svg { display: block; fill: currentColor }
+.icons { position: absolute; width: 0; height: 0; overflow: hidden }
+:focus-visible { outline: 3px solid white; outline-offset: -5px; z-index: 1 }
+
 header, .contact { background: var(--lime); border-bottom: 1px solid black; padding-inline: 10px }
 header { container-type: inline-size; overflow: hidden }
-h1 {
-  margin: 0;
-  font: 1000 13.95cqw/1 "Roboto Flex", Arial, sans-serif;
-  font-variation-settings: "wdth" 151, "opsz" 144, "GRAD" 150;
-  letter-spacing: -.04em;
+/* Give each live line its own crop, with a little overscan above and below. */
+h1 { margin: 0; letter-spacing: -.04em; font-size: 13.95cqw; white-space: nowrap }
+h1 span { display: block; height: 10.137cqw; line-height: 10.137cqw; overflow: hidden }
+h1 span + span { font-size: 14.32cqw; height: 10.411cqw; line-height: 10.411cqw }
+h1 b { display: block; font-weight: 1000; transform-origin: left center }
+h1 span:first-child b { transform: scale(1.119,1.08) translate(-.066em,.021em) }
+h1 span:last-child b { transform: scale(1.363,1.08) translate(.018em,.021em) }
+:lang(ru) h1 span:first-child b { transform: scale(1.123,1.08) translate(-.066em,.021em) }
+:lang(ru) h1 span:last-child b { transform: scale(1.1,1.08) translate(-.066em,.021em) }
+h1 i { display: inline-block; font-style: normal; transform-origin: center bottom; transform: scaleY(.78) }
+
+/* Sound choice shares the masthead with the portfolio. */
+body:has(.intro:not([hidden])) { display: flex; flex-direction: column; min-height: 100dvh; background: var(--lime) }
+.intro { flex: 1; display: grid; grid-template-rows: 1fr 1fr }
+.intro button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3vw;
+  font-weight: 1000;
+  font-variation-settings: "wdth" 145;
+  letter-spacing: -.015em;
+  font-size: min(9.4vw, 16dvh);
+  line-height: .96;
+  text-transform: uppercase;
   white-space: nowrap;
+  min-height: 74px;
 }
-h1 span {
-  display: block;
-  height: 10.137cqw;
-  line-height: 10.137cqw;
-  transform-origin: left center;
-  transform: scaleX(1.119) translate(-.066em, .021em);
-}
-h1 span + span {
-  margin-top: 4px;
-  font-size: 14.32cqw;
-  height: 10.411cqw;
-  line-height: 10.411cqw;
-  transform: scaleX(1.363) translate(.018em, .021em);
-}
+.intro svg { width: .96em; transition: transform .18s ease-in }
+.with-sound { color: var(--lime); background: black }
+.no-sound { background: var(--lime) }
+.no-sound:focus-visible { outline-color: black }
+.intro button:hover svg { transform: scale(1.14) }
+.intro button:active { background: white; color: black }
 
 main { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)) }
 .card {
@@ -58,13 +88,19 @@ main { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)) }
 }
 .card video { opacity: 0 }
 .card video.ready { opacity: 1 }
-.print { background: #ff8ddf }
-.symbol { background: black }
-.azbil { background: #efefef }
-.print img, .symbol img, .azbil img { object-fit: contain }
-.metro, .xpanceo { background: black }
-.metro img, .xpanceo img { object-fit: contain }
+.card[data-slides] { --zoom: 1.14 }
+.card.metro { --zoom: 1.1 }
+.card.symbol, .card.azbil { --zoom: 1.2 }
+.xpanceo img { transform: scaleX(-1); object-position: 50% 24% }
 .ocean img { object-position: center 63% }
+.print { background: #ff8ddf }
+.azbil { background: #efefef }
+.print img, .azbil img { object-fit: contain }
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  .card[data-slides] img { transition: scale .32s ease-out }
+  .card[data-slides]:hover img { scale: var(--zoom); transition: scale .52s cubic-bezier(.58,.04,.89,.53) }
+}
+
 .contact {
   grid-column: 1 / -1;
   grid-row: 3;
@@ -73,11 +109,25 @@ main { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)) }
   align-items: center;
   gap: 20px;
   min-height: 82px;
+  color: black;
+  text-decoration: none;
 }
 .contact img { width: 100%; height: auto; display: block }
-.contact:is(:hover, :focus-visible, :active) { background: black }
+.ru-contact { display: none }
+html:lang(ru) .contact { grid-template-columns: 1fr 3.5fr 1fr; gap: 2vw }
+html:lang(ru) .ru-contact {
+  display: block;
+  font-weight: 1000;
+  font-size: 5.44vw;
+  letter-spacing: -.015em;
+  text-align: center;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+html:lang(ru) .contact img[alt]:not([alt=""]) { display: none }
+.contact:is(:hover, :focus-visible, :active) { background: black; color: white }
 .contact:is(:hover, :focus-visible, :active) img { filter: brightness(0) invert(1) }
-:focus-visible { outline: 3px solid white; outline-offset: -5px; z-index: 1 }
+
 @media (max-width: 1100px) {
   main { grid-template-columns: repeat(2,minmax(0,1fr)) }
   .card[aria-hidden]:nth-last-child(-n+2) { display: none }
@@ -86,7 +136,7 @@ main { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)) }
   .card { aspect-ratio: 9 / 16 }
   .synchron { background: #9f9f9f }
   .synchron img { object-fit: contain }
-  .xpanceo img { object-fit: cover; object-position: 12% center }
+  .xpanceo img { object-position: 43% center }
   .azbil img { object-fit: cover }
 }
 
@@ -96,18 +146,45 @@ dialog {
   inset: 0;
   width: 100%;
   max-width: none;
-  height: 100%;
-  max-height: none;
+  height: 100dvh;
+  max-height: 100%;
   margin: 0;
   border: 0;
-  padding: 12px 12px max(12px,env(safe-area-inset-bottom));
+  padding: 12px 12px var(--edge);
   background: rgba(0,0,0,.94);
   color: black;
 }
-dialog[open] { display: grid; grid-template-rows: minmax(0,1fr) auto; gap: 12px }
-.slide { width: 100%; height: 100%; object-fit: contain; touch-action: pan-y pinch-zoom }
-nav { display: flex; justify-self: center; gap: 1px; align-items: stretch }
-button, output { background: var(--lime); border: 0; min-width: 50px; line-height: 48px; text-align: center }
-button { font-size: 28px; cursor: pointer; padding: 0 }
-button:hover, button:focus-visible { background: white; outline-color: black }
-output { padding: 0 12px; font-size: 16px }
+dialog[open] { display: grid; grid-template-rows: minmax(0,1fr) var(--key); gap: 12px }
+.stage { display: grid; place-items: center; min-height: 0; grid-template: minmax(0,1fr) / minmax(0,1fr); touch-action: pan-y pinch-zoom }
+.slide { display: block; max-width: 100%; max-height: 100%; min-width: 0; min-height: 0; user-select: none }
+iframe { width: 100%; height: 100%; border: 0; background: black }
+nav, .numbers { display: flex; gap: 1px; align-items: center }
+nav { justify-content: center }
+button.mute, nav button, .external {
+  width: var(--key);
+  height: var(--key);
+  background: var(--lime);
+  color: black;
+  font-weight: 950;
+  font-size: calc(var(--key) * .46);
+  display: grid;
+  place-items: center;
+  line-height: 1;
+}
+.close { font: bold calc(var(--key) * .72)/1 Arial,sans-serif }
+.external svg, .mute svg { width: 54% }
+button.mute {
+  position: fixed;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: var(--edge);
+  border: 1px solid black;
+  border-radius: 50%;
+  z-index: 2;
+}
+nav .mute { position: absolute }
+.numbers [aria-current="true"], button.mute[aria-pressed="true"] { color: var(--lime); background: black; border: 1px solid var(--lime) }
+@media (hover:hover) and (pointer:fine) {
+  nav button:not(.mute):hover, .external:hover { color: black; background: white }
+  button.mute:hover { outline: 2px solid var(--lime); outline-offset: 1px }
+}
+@media (max-width: 340px) { :root { --key: 44px } }

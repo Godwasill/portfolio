@@ -4,72 +4,100 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#a1ff00">
-  <title>Vasiliy Konkret — дизайн и интерактивные проекты</title>
+  <title>Василий Конкрет — дизайн и интерактивные проекты</title>
   <meta name="description" content="Портфолио Василия Конкрета. Айдентика, веб-дизайн, генеративная музыка и интерактивные пространства.">
-  <link rel="preload" href="assets/fonts/roboto-flex.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css">
-  <script defer src="portfolio.js"></script>
+  <link rel="preload" href="assets/fonts/roboto-flex-ui.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css?v=2">
+  <script defer blocking="render" src="portfolio.js?v=2"></script>
 </head>
 <body>
+  <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <path id="speaker" d="M1 12h6l9-8v24l-9-8H1Z"/>
+      <g id="sound-on">
+        <use href="#speaker"/>
+        <path d="M20 10a8 8 0 0 1 0 12M25 5a15 15 0 0 1 0 22" fill="none" stroke="currentColor" stroke-width="3.3"/>
+      </g>
+      <g id="sound-off">
+        <use href="#speaker"/>
+        <path d="m20 11 10 10m0-10L20 21" fill="none" stroke="currentColor" stroke-width="3.3"/>
+      </g>
+    </defs>
+  </svg>
   <header>
-    <h1 lang="en"><span>KONKRET</span> <span>VASILIY</span></h1>
+    <h1><span><b>КОНКРЕТ</b></span> <span><b>ВАСИЛИ<i>Й</i></b></span></h1>
   </header>
+  <section class="intro" hidden aria-label="Продолжить">
+    <button type="button" class="with-sound">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><use href="#sound-on"/></svg>
+      <span>Со звуком</span>
+    </button>
+    <button type="button" class="no-sound">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><use href="#sound-off"/></svg>
+      <span>Без звука</span>
+    </button>
+  </section>
   <main aria-label="Проекты">
     <a class="card" data-cover="gen1" href="https://godwasill.github.io/Gen-sounds/">
       <picture>
         <source media="(max-width:620px)" srcset="assets/covers/gen1-tall.webp">
-        <img src="assets/covers/gen1-wide.webp" alt="Техноголова — генератор техно" fetchpriority="high">
+        <img src="assets/covers/gen1-wide.webp" alt="Техноголова — генератор техно" data-en="Techno Head — techno generator" fetchpriority="high">
       </picture>
-      <video muted playsinline loop preload="none" aria-hidden="true"></video>
     </a>
     <a class="card" data-cover="osm-expo" href="https://godwasill.github.io/SMS-3d/">
       <picture>
         <source media="(max-width:620px)" srcset="assets/covers/osm-expo-tall.webp">
-        <img src="assets/covers/osm-expo-wide.webp" alt="Общество сакральной машины — 3D-выставка" fetchpriority="high">
+        <img src="assets/covers/osm-expo-wide.webp" alt="Общество сакральной машины — 3D-выставка" data-en="Sacred Machine Society — 3D exhibition" fetchpriority="high">
       </picture>
-      <video muted playsinline loop preload="none" aria-hidden="true"></video>
     </a>
     <a class="card metro" href="assets/works/metro-1.webp" data-slides="3">
       <picture>
         <source media="(max-width:620px)" srcset="assets/works/metro-2.webp">
-        <img src="assets/works/metro.webp" alt="Metrobombing — капсульная коллекция">
+        <img src="assets/works/metro.webp" alt="Metrobombing — капсульная коллекция" data-en="Metrobombing — capsule collection">
       </picture>
     </a>
     <a class="card synchron" href="assets/works/synchron-1.webp" data-slides="3">
-      <img src="assets/works/synchron.webp" alt="Synchron — айдентика">
+      <img src="assets/works/synchron.webp" alt="Synchron — айдентика" data-en="Synchron — visual identity">
     </a>
     <a class="card print" href="assets/works/reality-1.webp" data-slides="1">
-      <img src="assets/works/reality.webp" alt="Принт «Сражаться с реальностью больше не нужно»" loading="lazy">
+      <img src="assets/works/reality.webp" alt="Принт «Сражаться с реальностью больше не нужно»" data-en="No need to fight reality anymore — print" loading="lazy">
     </a>
     <a class="card ocean" href="assets/works/ocean-1.webp" data-slides="3">
-      <img src="assets/works/ocean.webp" alt="Ocean — дизайн упаковки и графика" loading="lazy">
+      <img src="assets/works/ocean.webp" alt="Ocean — дизайн упаковки и графика" data-en="Ocean — packaging and graphics" loading="lazy">
     </a>
-    <a class="contact" href="https://t.me/raw_was" target="_blank" rel="noopener" lang="en" aria-label="Get in touch via Telegram">
+    <a class="contact" href="https://t.me/raw_was" target="_blank" rel="noopener" aria-label="Написать мне в Telegram">
       <img src="assets/contact/right.svg" alt="">
+      <span class="ru-contact">Написать мне</span>
       <img src="assets/contact/get.svg" alt="Get">
       <img src="assets/contact/in.svg" alt="in">
       <img src="assets/contact/touch.svg" alt="touch">
       <img src="assets/contact/left.svg" alt="">
     </a>
     <a class="card xpanceo" href="assets/works/xpanceo-1.webp" data-slides="3">
-      <img src="assets/works/xpanceo.webp" alt="XPANCEO — сайт умных контактных линз" loading="lazy">
+      <img src="assets/works/xpanceo-portrait.webp" alt="XPANCEO — сайт умных контактных линз" data-en="XPANCEO — smart contact lens website" loading="lazy">
     </a>
     <a class="card azbil" href="assets/works/azbil-1.webp" data-slides="3">
-      <img src="assets/works/azbil.webp" alt="Дарья Азбиль — сайт-портфолио" loading="lazy">
+      <img src="assets/works/azbil.webp" alt="Дарья Азбиль — сайт-портфолио" data-en="Daria Azbil — portfolio website" loading="lazy">
     </a>
     <a class="card symbol" href="assets/works/symbol-1.webp" data-slides="1">
-      <img src="assets/works/symbol.webp" alt="Symbol — графический знак" loading="lazy">
+      <img src="assets/works/symbol.webp" alt="Symbol — графический знак" data-en="Symbol — graphic mark" loading="lazy">
     </a>
     <div class="card" aria-hidden="true"></div>
     <div class="card" aria-hidden="true"></div>
     <div class="card" aria-hidden="true"></div>
   </main>
+  <button type="button" class="mute" aria-label="Звук" aria-pressed="false" hidden>
+    <svg viewBox="0 0 32 32" aria-hidden="true"><use href="#sound-off"/></svg>
+  </button>
   <dialog aria-label="Просмотр работы">
-    <img class="slide" alt="">
+    <div class="stage"><img class="slide" alt=""></div>
     <nav aria-label="Галерея">
-      <button type="button" class="prev" aria-label="Предыдущее изображение">←</button>
-      <output aria-live="polite"></output>
-      <button type="button" class="next" aria-label="Следующее изображение">→</button>
+      <div class="numbers"></div>
+      <a class="external" target="_blank" rel="noopener" aria-label="Открыть в новом окне" hidden>
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M5 27 26 6M6 6h20v20" fill="none" stroke="currentColor" stroke-width="4"/>
+        </svg>
+      </a>
       <button type="button" class="close" aria-label="Закрыть" autofocus>×</button>
     </nav>
   </dialog>
