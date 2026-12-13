@@ -506,11 +506,11 @@ stage.ontouchend = event => {
   }
 };
 
-// Fit each line as a unit so AI and PRODUCER share one baseline and size.
+// Fit each line as a unit to the full footer width.
 const lines = footer.querySelectorAll('h2 span');
 if (!ru) {
-  lines[0].textContent = 'MULTIMEDIA';
-  lines[1].textContent = 'AI PRODUCER';
+  lines[0].textContent = 'INDEPENDENT';
+  lines[1].textContent = 'CREATIVE DIRECTOR';
 }
 const clock = footer.querySelector('.clock');
 const month = footer.querySelector('.month');
