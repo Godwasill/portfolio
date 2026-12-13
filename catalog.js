@@ -40,6 +40,7 @@ async function loadCatalogue(main, ru) {
       card.setAttribute('aria-label', label);
       card.items = [1,2,3,4,5,6].map(n => slides.get(n));
       card.items.push({src:'assets/outline-room.html?v=' + version, scene:true});
+      card.dataset.sceneCover = card.items[card.items.length - 1].src;
       card.href = first;
       card.dataset.slides = card.items.length;
       delete card.dataset.project;

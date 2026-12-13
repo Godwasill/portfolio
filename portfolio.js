@@ -1,5 +1,8 @@
 const main = document.querySelector('main');
 const intro = document.querySelector('.intro');
+const entryProgress = document.querySelector('.entry-progress');
+let entering = false;
+const preloadedVideos = new Map();
 const mute = document.querySelector('.mute');
 const gallery = document.querySelector('dialog');
 const stage = gallery.querySelector('.stage');
@@ -207,6 +210,13 @@ function playCover(card, immediate = false) {
   }
 }
 
+function coverSources(card) {
+  const path = 'assets/covers/' + card.dataset.cover;
+  return [
+    (phone.matches ? card.dataset.tall : card.dataset.wide) || path + (phone.matches ? '-tall.mp4' : '-wide.mp4'),
+    (phone.matches ? card.dataset.wide : card.dataset.tall) || path + (phone.matches ? '-wide.mp4' : '-tall.mp4')
+  ];
+}
 function switchCover(card) {
   fadeCover(0, 0);
   ++playRequest;
@@ -216,11 +226,9 @@ function switchCover(card) {
   active = card;
   if (!card) return;
   if (video.parentElement !== card) card.append(video);
-  const path = 'assets/covers/' + card.dataset.cover;
-  const primary = (phone.matches ? card.dataset.tall : card.dataset.wide)
-    || path + (phone.matches ? '-tall.mp4' : '-wide.mp4');
-  const fallback = (phone.matches ? card.dataset.wide : card.dataset.tall)
-    || path + (phone.matches ? '-wide.mp4' : '-tall.mp4');
+  const [primaryURL, fallbackURL] = coverSources(card);
+  const primary = preloadedVideos.get(primaryURL) || primaryURL;
+  const fallback = preloadedVideos.get(fallbackURL) || fallbackURL;
   video.loop = hover.matches;
   video.muted = !sound;
   video.onerror = () => {
@@ -238,7 +246,7 @@ function switchCover(card) {
 }
 
 function updateCovers() {
-  if (!intro.hidden || document.hidden || gallery.open || reduced.matches || navigator.connection?.saveData) {
+  if (!intro.hidden || entering || document.hidden || gallery.open || reduced.matches || navigator.connection?.saveData) {
     return playCover(null);
   }
   // Explicit mouse/keyboard selection wins even at the edge of the viewport.
@@ -265,16 +273,142 @@ video.onended = () => {
   playCover(null, true);
   updateCovers();
 };
-function enter(enabled) {
-  setSound(enabled);
+let liveCard = null, liveFrame = null, liveReady = false, liveSettled = null;
+let liveX = 0, liveY = 0;
+function updateLiveCover() {
+  if (!liveFrame || !liveReady) return;
+  const r = liveCard.getBoundingClientRect();
+  const visible = r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
+  const active = visible && !entering && !gallery.open && !document.hidden && !reduced.matches;
+  const y = hover.matches ? liveY : Math.max(-1, Math.min(1, 1 - (r.top + r.height/2) / innerHeight * 2));
+  liveFrame.contentWindow?.postMessage({type:'outline:cover', active, x:liveX, y}, '*');
+}
+function prepareLiveCover() {
+  liveCard = main.querySelector('[data-scene-cover]');
+  if (!liveCard) return Promise.resolve();
+  if (liveFrame) return Promise.resolve();
+  liveFrame = document.createElement('iframe');
+  liveFrame.className = 'live-cover';
+  liveFrame.title = 'Outline';
+  liveFrame.tabIndex = -1;
+  liveFrame.setAttribute('aria-hidden','true');
+  liveFrame.setAttribute('sandbox','allow-scripts');
+  const url = new URL(liveCard.dataset.sceneCover, location.href);
+  url.searchParams.set('cover','1');
+  liveFrame.src = url.href;
+  const result = new Promise(resolve => {
+    const timer = setTimeout(() => {
+      liveSettled = null;
+      liveCard.classList.add('scene-failed');
+      resolve();
+    }, 18000);
+    liveSettled = () => { clearTimeout(timer); liveSettled = null; resolve(); };
+  });
+  liveCard.append(liveFrame);
+  liveCard.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse') return;
+    const r = liveCard.getBoundingClientRect();
+    liveX = (e.clientX-r.left)/r.width*2-1;
+    liveY = 1-(e.clientY-r.top)/r.height*2;
+    updateLiveCover();
+  });
+  liveCard.addEventListener('pointerleave', () => { liveX = liveY = 0; updateLiveCover(); });
+  return result;
+}
+window.addEventListener('message', e => {
+  if (!liveFrame || e.source !== liveFrame.contentWindow) return;
+  if (e.data === 'outline:ready') {
+    liveReady = true;
+    liveCard.classList.remove('scene-failed');
+    liveSettled?.();
+    updateLiveCover();
+  } else if (e.data === 'outline:failed') {
+    liveReady = false;
+    liveCard.classList.add('scene-failed');
+    liveSettled?.();
+  }
+});
+for (const event of ['scroll','resize','pageshow']) window.addEventListener(event, updateLiveCover, {passive:true});
+document.addEventListener('visibilitychange', updateLiveCover);
+reduced.addEventListener('change', updateLiveCover);
+hover.addEventListener('change', updateLiveCover);
+function waitImage(img) {
+  img.loading = 'eager';
+  return new Promise(resolve => {
+    let timer;
+    const done = () => {
+      clearTimeout(timer);
+      img.removeEventListener('load', done);
+      img.removeEventListener('error', done);
+      resolve();
+    };
+    timer = setTimeout(done, 12000);
+    img.addEventListener('load', done, {once:true});
+    img.addEventListener('error', done, {once:true});
+    if (img.complete) {
+      if (img.decode) img.decode().then(done,done);
+      else done();
+    }
+  });
+}
+async function preloadVideo(card) {
+  const [primary, fallback] = coverSources(card);
+  for (const url of new Set([primary, fallback])) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 12000);
+    try {
+      const response = await fetch(url, {signal:ctrl.signal});
+      if (!response.ok) continue;
+      const blob = await response.blob();
+      if (!blob.size) continue;
+      preloadedVideos.set(url, URL.createObjectURL(blob));
+      // If the alternate file was needed, use it for the selected layout too.
+      if (url !== primary) preloadedVideos.set(primary, preloadedVideos.get(url));
+      return;
+    } catch {} finally { clearTimeout(timer); }
+  }
+}
+async function enter(enabled) {
+  if (entering) return;
+  entering = true;
+  setSound(enabled); // Unlock audio while still inside the trusted click.
+  entryProgress.hidden = false;
+  const positionProgress = () => entryProgress.style.setProperty('--entry-top',
+    Math.min(innerHeight, document.querySelector('header').getBoundingClientRect().bottom) + 'px');
+  positionProgress();
+  window.addEventListener('resize', positionProgress);
+  const catalogueTimeout = new Promise(resolve => setTimeout(resolve, 5000));
+  await Promise.race([catalogueReady, catalogueTimeout]);
   intro.hidden = true;
   main.hidden = false;
+  const tasks = [...main.querySelectorAll('.card img')].map(waitImage);
+  tasks.push(prepareLiveCover());
+  if (!navigator.connection?.saveData && !reduced.matches) {
+    tasks.push(...cards.map(preloadVideo));
+  }
+  let done = 0;
+  const progress = () => {
+    const value = tasks.length ? done / tasks.length : 1;
+    entryProgress.style.setProperty('--progress', value);
+    entryProgress.setAttribute('aria-valuenow', Math.round(value*100));
+  };
+  await Promise.race([
+    Promise.allSettled(tasks.map(task => task.finally(() => { if (done < tasks.length) { done++; progress(); } }))),
+    new Promise(resolve => setTimeout(resolve, 20000))
+  ]);
+  done = tasks.length;
+  progress();
+  await new Promise(resolve => setTimeout(resolve, reduced.matches ? 0 : 180));
+  window.removeEventListener('resize', positionProgress);
+  entryProgress.hidden = true;
+  entering = false;
   mute.hidden = false;
   footer.hidden = false;
   resizeFooter();
   updateClock();
   hovered = hover.matches ? main.querySelector('[data-cover]:hover') : null;
   updateCovers();
+  updateLiveCover();
 }
 intro.querySelector('.with-sound').onclick = () => enter(true);
 intro.querySelector('.no-sound').onclick = () => enter(false);
@@ -544,16 +678,18 @@ for (const card of main.querySelectorAll('a.card')) {
 }
 main.addEventListener('click', event => {
   const card = event.target.closest('a.card');
-  if (!card || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !gallery.showModal) return;
+  if (entering || !card || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !gallery.showModal) return;
   event.preventDefault();
   hovered = null;
   playCover(null);
   if (card.hasAttribute('data-project')) openProject(card);
   else openGallery(card);
   gallery.showModal();
+  updateLiveCover();
 });
-loadCatalogue(main,ru).then(() => {
+const catalogueReady = loadCatalogue(main,ru).then(() => {
   cards = [...main.querySelectorAll('[data-cover]')];
+  if (intro.hidden && !entering) prepareLiveCover().then(updateLiveCover);
   updateCovers();
 }).catch(error => console.warn('Using built-in portfolio', error));
 
@@ -578,6 +714,7 @@ function dismiss() {
   stage.querySelector('video')?.remove();
   numbers.replaceChildren();
   gallery.close();
+  updateLiveCover();
   restoreHover();
   updateCovers();
 }

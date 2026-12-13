@@ -352,6 +352,38 @@ body > .mute.over-title { visibility: hidden }
 @media (max-width: 360px) { .credits { font-variation-settings: "wdth" 120 } }
 @media (max-width: 310px) { .credits { font-variation-settings: "wdth" 100 } }
 
-/* The square Outline artwork remains intact on wide and tall cards. */
-.outline { background: #252525 }
-.outline img { object-fit: contain }
+/* The live scene fills the card; the photo is an error-only fallback. */
+.card img { object-fit: cover }
+.card.outline { background: #000 }
+.outline[data-scene-cover]:not(.scene-failed) img { opacity: 0 }
+.outline .live-cover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  border: 0;
+  background: #000;
+}
+.outline.scene-failed .live-cover { visibility: hidden }
+.entry-progress {
+  position: fixed;
+  inset: var(--entry-top, 0px) 0 0;
+  background: #000;
+  z-index: 10;
+  overflow: hidden;
+}
+.entry-progress > div {
+  height: 100%;
+  background: var(--lime);
+  width: 100%;
+  transform: scaleX(var(--progress, 0));
+  transform-origin: left center;
+  transition: transform .16s linear;
+}
+html:has(.entry-progress:not([hidden])) { overflow: hidden }
+body:has(.entry-progress:not([hidden])) main,
+body:has(.entry-progress:not([hidden])) footer { pointer-events: none }
+@media(prefers-reduced-motion:reduce) {
+  .entry-progress > div { transition: none }
+}
