@@ -27,16 +27,20 @@ svg { display: block; fill: currentColor }
 
 header, .contact { background: var(--lime); border-bottom: 1px solid black; padding-inline: 10px }
 header { container-type: inline-size; overflow: hidden }
-/* Give each live line its own crop, with a little overscan above and below. */
-h1 { margin: 0; letter-spacing: -.04em; font-size: 13.95cqw; white-space: nowrap }
-h1 span { display: block; height: 10.137cqw; line-height: 10.137cqw; overflow: hidden }
-h1 span + span { font-size: 14.32cqw; height: 10.411cqw; line-height: 10.411cqw }
-h1 b { display: block; font-weight: 1000; transform-origin: left center }
-h1 span:first-child b { transform: scale(1.119,1.08) translate(-.066em,.021em) }
-h1 span:last-child b { transform: scale(1.363,1.08) translate(.018em,.021em) }
-:lang(ru) h1 span:first-child b { transform: scale(1.123,1.08) translate(-.066em,.021em) }
-:lang(ru) h1 span:last-child b { transform: scale(1.1,1.08) translate(-.066em,.021em) }
-h1 i { display: inline-block; font-style: normal; transform-origin: center bottom; transform: scaleY(.78) }
+/* The header crops the outer edges. Keep the O and S round at the join. */
+h1 {
+  display: grid;
+  row-gap: 4px;
+  margin: calc(-.022em - 1px) 0;
+  font-size: 13.95cqw;
+  line-height: .74;
+  font-weight: 1000;
+  letter-spacing: -.04em;
+  white-space: nowrap;
+}
+h1 span { transform-origin: left center }
+h1 span:first-child { transform: scaleX(1.119) translate(-.066em,.014em) }
+h1 span:last-child { font-size: 14.32cqw; transform: scaleX(1.363) translate(.018em,.014em) }
 
 /* Sound choice shares the masthead with the portfolio. */
 body:has(.intro:not([hidden])) { display: flex; flex-direction: column; min-height: 100dvh; background: var(--lime) }
@@ -262,7 +266,9 @@ h2 {
   white-space: nowrap;
 }
 h2 span { display: block; width: max-content; transform-origin: left; line-height: .732 }
-h2 span + span { font-size: 13cqw }
+h2 span + span { font-size: 13cqw; margin-top: clamp(5px, .62cqw, 18px) }
+/* Shorten only the two descenders of Д, leaving the neighbouring curves intact. */
+h2 i { display: inline-block; font-style: normal; clip-path: inset(-.15em -.06em -.005em) }
 .footer-space { flex: 1; display: flex; align-items: flex-end }
 .credits {
   width: 100%;
@@ -273,7 +279,7 @@ h2 span + span { font-size: 13cqw }
   bottom: 0;
   background: var(--lime);
   padding: 24px 0 max(40px, env(safe-area-inset-bottom));
-  font-size: 40px;
+  font-size: 20px;
   font-weight: 1000;
   letter-spacing: -.035em;
   line-height: 1;
@@ -283,6 +289,10 @@ h2 span + span { font-size: 13cqw }
 .clock { font-variant-numeric: tabular-nums }
 body > .mute { bottom: calc(var(--edge) + var(--lift, 0px)) }
 body > .mute.over-title { visibility: hidden }
-@media (max-width: 1100px) { .credits { font-size: 24px; padding-block: 20px 26px } }
-@media (max-width: 680px) { .credits { font-size: 15px; padding-block: 16px max(20px, env(safe-area-inset-bottom)) } }
-@media (max-width: 390px) { .credits { font-size: 12px } }
+@media (max-width: 1100px) { .credits { padding-block: 20px 26px } }
+@media (max-width: 620px) {
+  .credits { font-size: 16px; padding-block: 16px max(20px, env(safe-area-inset-bottom)) }
+}
+/* Fit full month names on narrow screens at the same 16px size. */
+@media (max-width: 360px) { .credits { font-variation-settings: "wdth" 120 } }
+@media (max-width: 310px) { .credits { font-variation-settings: "wdth" 100 } }
