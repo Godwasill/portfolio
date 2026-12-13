@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VASILIY KONKRET — Portfolio</title>
+<meta name="description" content="VASILIY KONKRET — проекты">
+<style>
+*{box-sizing:border-box}html{background:#d9d9d9;color:#111}body{margin:0;font:400 16px/1.2 Arial,Helvetica,sans-serif}
+header{height:36px;border-bottom:1px solid #111;display:flex;align-items:center;padding:0 12px}
+header a{color:inherit;text-decoration:none;font-size:16px;letter-spacing:.025em}
+.projects{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:#111;border-bottom:1px solid #111}
+.project{position:relative;display:grid;place-items:center;aspect-ratio:16/9;background:#080808;color:#fff;text-decoration:none;overflow:hidden}
+.project span{font-size:clamp(20px,3vw,48px);font-weight:400;letter-spacing:-.04em}
+.project img,.project video{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.project:focus-visible{outline:2px solid #fff;outline-offset:-4px;z-index:1}
+.project:hover span{text-decoration:underline;text-underline-offset:.18em}
+.projects::after{content:"";background:#d9d9d9;grid-column:span 2;pointer-events:none}
+@media(max-width:1000px){.projects{grid-template-columns:repeat(2,minmax(0,1fr))}.projects::after{grid-column:span 1}}
+@media(max-width:600px){.projects{grid-template-columns:1fr}.projects::after{display:none}.project{aspect-ratio:9/16}}
+@media(prefers-reduced-motion:reduce){.project video{display:none}}
+</style>
+</head>
+<body>
+<header><a href="./">VASILIY KONKRET</a></header>
+<main class="projects" aria-label="Проекты">
+<a class="project" href="https://godwasill.github.io/Gen-sounds/" aria-label="ПОСТ-ТЕХНО 2026 — открыть проект"><span>techno~</span></a>
+</main>
+</body>
+</html>
