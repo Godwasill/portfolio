@@ -1,0 +1,16 @@
+---
+layout: null
+---
+{
+  "version": "{{ site.time | date: '%s' }}",
+  "projects": {{ site.data.projects | jsonify }},
+  "files": [
+    {%- assign sep = '' -%}
+    {%- for file in site.static_files -%}
+      {%- if file.path contains '/assets/covers/' or file.path contains '/assets/projects/' -%}
+        {{ sep }}{{ file.path | remove_first: '/' | jsonify }}
+        {%- assign sep = ',' -%}
+      {%- endif -%}
+    {%- endfor -%}
+  ]
+}

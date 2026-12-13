@@ -1,6 +1,6 @@
 @font-face {
   font-family: "Roboto Flex";
-  src: url("assets/fonts/roboto-flex-ui.woff2") format("woff2");
+  src: url("assets/fonts/roboto-flex-ui.woff2?v=3") format("woff2");
   font-weight: 100 1000;
   font-display: swap;
 }
@@ -87,7 +87,7 @@ main { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)) }
   object-fit: cover;
 }
 .card video { opacity: 0 }
-.card video.ready { opacity: 1 }
+.card video.ready, .card video.poster { opacity: 1 }
 .card[data-slides] { --zoom: 1.14 }
 .card.metro { --zoom: 1.1 }
 .card.symbol, .card.azbil { --zoom: 1.2 }
@@ -125,15 +125,16 @@ html:lang(ru) .ru-contact {
   white-space: nowrap;
 }
 html:lang(ru) .contact img[alt]:not([alt=""]) { display: none }
-.contact:is(:hover, :focus-visible, :active) { background: black; color: white }
-.contact:is(:hover, :focus-visible, :active) img { filter: brightness(0) invert(1) }
+.contact:is(:focus-visible, :active) { background: black; color: white }
+.contact:is(:focus-visible, :active) img { filter: brightness(0) invert(1) }
 
 @media (max-width: 1100px) {
   main { grid-template-columns: repeat(2,minmax(0,1fr)) }
-  .card[aria-hidden]:nth-last-child(-n+2) { display: none }
+  .card:last-child:nth-child(even) { grid-column: 1 / -1 }
 }
 @media (max-width: 620px) {
   .card { aspect-ratio: 9 / 16 }
+  .card:last-child:nth-child(even):not([data-cover]) { aspect-ratio: 4 / 3 }
   .synchron { background: #9f9f9f }
   .synchron img { object-fit: contain }
   .xpanceo img { object-position: 43% center }
@@ -151,7 +152,9 @@ dialog {
   margin: 0;
   border: 0;
   padding: 12px 12px var(--edge);
-  background: rgba(0,0,0,.94);
+  background: rgba(0,0,0,.67);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
   color: black;
 }
 dialog[open] { display: grid; grid-template-rows: minmax(0,1fr) var(--key); gap: 12px }
@@ -177,14 +180,109 @@ button.mute {
   position: fixed;
   right: max(12px, env(safe-area-inset-right));
   bottom: var(--edge);
-  border: 1px solid black;
+  border: 0;
   border-radius: 50%;
   z-index: 2;
 }
 nav .mute { position: absolute }
-.numbers [aria-current="true"], button.mute[aria-pressed="true"] { color: var(--lime); background: black; border: 1px solid var(--lime) }
+.numbers [aria-current="true"] { color: var(--lime); background: black; border: 1px solid var(--lime) }
 @media (hover:hover) and (pointer:fine) {
-  nav button:not(.mute):hover, .external:hover { color: black; background: white }
-  button.mute:hover { outline: 2px solid var(--lime); outline-offset: 1px }
+  .contact:hover { background: black; color: white }
+  .contact:hover img { filter: brightness(0) invert(1) }
+  nav button:hover, .external:hover, button.mute:hover { color: black; background: white }
+
 }
 @media (max-width: 340px) { :root { --key: 44px } }
+
+.logo { display: none }
+@media (max-width: 620px) {
+  header { padding-block: 10px }
+  .logo { display: block; width: 100%; height: auto }
+  h1 { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden }
+}
+@keyframes pulse {
+  0%, 91%, 100% { background-color: var(--lime); color: black }
+  94%, 97% { background-color: black; color: white }
+}
+@keyframes reverse-ink {
+  0%, 91%, 100% { filter: invert(0) }
+  94%, 97% { filter: invert(1) }
+}
+@media (hover:none) and (prefers-reduced-motion:no-preference), (pointer:coarse) and (prefers-reduced-motion:no-preference) {
+  .contact { animation: pulse 4s infinite }
+  .contact img { animation: reverse-ink 4s infinite }
+}
+
+/* Keep the photograph itself as the hit target on short slides. */
+.canvas, .scroll { min-width: 0; min-height: 0; width: 100%; height: 100% }
+.canvas { position: relative; touch-action: pinch-zoom }
+.scroll { display: grid; grid-template: minmax(0,1fr) / minmax(0,1fr); place-items: center }
+.canvas.long { width: min(100%,1200px); touch-action: pan-y pinch-zoom }
+.long .scroll {
+  display: block;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.scroll::-webkit-scrollbar { display: none }
+.long .slide { width: 100%; max-height: none; height: auto }
+.track { display: none }
+.long .track {
+  display: block;
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 4px;
+  background: white;
+  touch-action: none;
+  cursor: pointer;
+}
+.track::before { content: ""; position: absolute; inset: 0 -7px }
+.track div { background: var(--lime); width: 4px; pointer-events: none }
+.numbers { max-width: calc(100vw - var(--key) - 32px); overflow-x: auto; scrollbar-width: none }
+.numbers button { flex: none }
+.stage video { max-width: 100%; max-height: 100% }
+
+footer {
+  background: var(--lime);
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding-inline: 10px;
+  container-type: inline-size;
+  border-top: 1px solid black;
+  overflow: clip;
+}
+h2 {
+  font-weight: 1000;
+  font-size: 11.65cqw;
+  letter-spacing: -.014em;
+  margin: 0;
+  white-space: nowrap;
+}
+h2 span { display: block; width: max-content; transform-origin: left; line-height: .732 }
+h2 span + span { font-size: 13cqw }
+.footer-space { flex: 1; display: flex; align-items: flex-end }
+.credits {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  bottom: 0;
+  background: var(--lime);
+  padding: 24px 0 max(40px, env(safe-area-inset-bottom));
+  font-size: 40px;
+  font-weight: 1000;
+  letter-spacing: -.035em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.clock { font-variant-numeric: tabular-nums }
+body > .mute { bottom: calc(var(--edge) + var(--lift, 0px)) }
+body > .mute.over-title { visibility: hidden }
+@media (max-width: 1100px) { .credits { font-size: 24px; padding-block: 20px 26px } }
+@media (max-width: 680px) { .credits { font-size: 15px; padding-block: 16px max(20px, env(safe-area-inset-bottom)) } }
+@media (max-width: 390px) { .credits { font-size: 12px } }
