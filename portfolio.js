@@ -8,10 +8,15 @@ const external = gallery.querySelector('.external');
 const numbers = gallery.querySelector('.numbers');
 const nav = gallery.querySelector('nav');
 const closeButton = gallery.querySelector('.close');
-const cards = [...document.querySelectorAll('[data-cover]')];
+let cards = [...document.querySelectorAll('[data-cover]')];
 const phone = matchMedia('(max-width:620px)');
 const hover = matchMedia('(hover:hover) and (pointer:fine)');
 const reduced = matchMedia('(prefers-reduced-motion:reduce)');
+const canvas = gallery.querySelector('.canvas');
+const scrollArea = gallery.querySelector('.scroll');
+const track = gallery.querySelector('.track');
+const thumb = track.firstElementChild;
+const footer = document.querySelector('footer');
 const ru = /^ru(?:-|$)/i.test(navigator.language);
 const text = (r, e) => ru ? r : e;
 
@@ -75,10 +80,14 @@ function playCover(card) {
   if (active === card) return;
   video.pause();
   active = card;
-  if (!card) return;
+  if (!card) {
+    video.classList.remove('ready');
+    return;
+  }
   card.append(video);
   const path = 'assets/covers/' + card.dataset.cover;
-  const primary = path + (phone.matches ? '-tall.mp4' : '-wide.mp4');
+  const primary = (phone.matches ? card.dataset.tall : card.dataset.wide)
+    || path + (phone.matches ? '-tall.mp4' : '-wide.mp4');
   const fallback = path + (phone.matches ? '-wide.mp4' : '-tall.mp4');
   video.loop = hover.matches;
   video.muted = !sound;
@@ -104,7 +113,8 @@ function updateCovers() {
   let distance = Infinity;
   for (let i = 0; i < cards.length; i++) {
     const card = cards[(touchIndex + i) % cards.length];
-    if (hover.matches && card !== hovered) continue;
+    if (hover.matches && (card !== hovered ||
+      !(card.matches(':hover') || card.matches(':focus-visible')))) continue;
     const rect = card.getBoundingClientRect();
     const visible = Math.min(innerHeight, rect.bottom) - Math.max(0, rect.top);
     const delta = Math.abs((rect.top + rect.bottom - innerHeight) / 2);
@@ -126,19 +136,28 @@ function enter(enabled) {
   intro.hidden = true;
   main.hidden = false;
   mute.hidden = false;
-  if (enabled) hovered = cards[0];
+  footer.hidden = false;
+  resizeFooter();
+  updateClock();
+  hovered = hover.matches ? main.querySelector('[data-cover]:hover') : null;
   updateCovers();
 }
 intro.querySelector('.with-sound').onclick = () => enter(true);
 intro.querySelector('.no-sound').onclick = () => enter(false);
-for (const card of cards) {
-  function select() {
-    hovered = card;
-    updateCovers();
-  }
-  card.addEventListener('pointerenter', select);
-  card.addEventListener('focus', select);
+function setHovered(card) {
+  if (!hover.matches) return;
+  hovered = card;
+  updateCovers();
 }
+main.addEventListener('pointerover', event => {
+  if (event.pointerType === 'mouse') setHovered(event.target.closest('[data-cover]'));
+});
+main.addEventListener('pointerleave', () => setHovered(null));
+main.addEventListener('focusin', event => {
+  if (event.target.matches(':focus-visible')) setHovered(event.target.closest('[data-cover]'));
+});
+main.addEventListener('focusout', () => setHovered(null));
+window.addEventListener('blur', () => setHovered(null));
 phone.addEventListener('change', () => {
   playCover(null);
   video.classList.remove('ready');
@@ -155,14 +174,16 @@ window.addEventListener('pagehide', () => playCover(null));
 window.addEventListener('scroll', updateCovers, {passive:true});
 window.addEventListener('resize', updateCovers);
 
-// Both projects are served by the same GitHub Pages origin as the portfolio.
+// Same-origin projects expose their own controls.
 // Use the project's own master control, preserving the exhibition's volume.
 function bindAudio() {
   disconnect?.();
   disconnect = syncProject = null;
   const doc = frame?.contentDocument;
-  if (!doc) return;
+  if (!doc) { mute.hidden = true; return; }
+  mute.hidden = false;
   if (!doc.querySelector('#audioVolume, #mute')) {
+    if (!doc.getElementById('audioControls')) { mute.hidden = true; return; }
     // OSМ creates the slider only after Three.js has initialized.
     const waiting = new MutationObserver(() => {
       if (doc.querySelector('#audioVolume, #mute')) bindAudio();
@@ -197,33 +218,109 @@ function bindAudio() {
 }
 
 let current, count, index;
+function updateTrack() {
+  if (!canvas.classList.contains('long')) return;
+  const h = scrollArea.clientHeight;
+  const range = scrollArea.scrollHeight - h;
+  track.hidden = range <= 1;
+  if (track.hidden) return;
+  const size = Math.max(22, h * h / scrollArea.scrollHeight);
+  thumb.style.height = size + 'px';
+  thumb.style.transform = 'translateY(' + scrollArea.scrollTop / range * (h-size) + 'px)';
+}
+slide.onload = () => {
+  if (slide.naturalHeight > slide.naturalWidth * 2) canvas.classList.add('long');
+  updateTrack();
+};
+new ResizeObserver(updateTrack).observe(scrollArea);
+scrollArea.onscroll = updateTrack;
+function dragTrack(event) {
+  const size = thumb.offsetHeight;
+  const y = event.clientY - track.getBoundingClientRect().top - size / 2;
+  scrollArea.scrollTop = y / Math.max(1, track.clientHeight-size)
+    * (scrollArea.scrollHeight-scrollArea.clientHeight);
+}
+track.onpointerdown = event => {
+  track.setPointerCapture(event.pointerId);
+  dragTrack(event);
+};
+track.onpointermove = event => {
+  if (track.hasPointerCapture(event.pointerId)) dragTrack(event);
+};
+
 function showSlide(position) {
   index = (position + count) % count;
-  slide.src = current.href.replace(/-1\.webp$/, '-' + (index + 1) + '.webp');
-  slide.alt = current.querySelector('img').alt + ' — ' + (index + 1) + '/' + count;
+  const item = current.items[index];
+  stage.querySelector('video')?.remove();
+  canvas.hidden = !!item.video;
+  canvas.classList.toggle('long', !!item.long);
+  scrollArea.scrollTop = 0;
+  track.hidden = true;
+  if (item.video) {
+    const movie = document.createElement('video');
+    movie.controls = movie.playsInline = true;
+    movie.muted = !sound;
+    movie.src = item.src;
+    stage.append(movie);
+  } else {
+    slide.src = item.src;
+    slide.alt = (current.getAttribute('aria-label') || current.querySelector('img').alt)
+      + ' — ' + (index + 1) + '/' + count;
+    if (slide.complete) slide.onload();
+  }
   for (const [i, key] of [...numbers.children].entries()) {
     key.setAttribute('aria-current', String(i === index));
+    if (i === index && numbers.scrollWidth > numbers.clientWidth) {
+      numbers.scrollLeft = key.offsetLeft - numbers.firstElementChild.offsetLeft
+        - (numbers.clientWidth - key.offsetWidth)/2;
+    }
   }
 }
 
 function openGallery(card) {
   current = card;
-  count = Number(card.dataset.slides);
+  count = card.items.length;
   for (let i = 0; count > 1 && i < count; i++) {
     const key = document.createElement('button');
     key.type = 'button';
     key.textContent = i + 1;
-    key.onclick = () => showSlide(i);
+    key.onclick = () => { if (i !== index) showSlide(i); };
     key.onpointerenter = event => {
-      if (event.pointerType === 'mouse') showSlide(i);
+      if (event.pointerType === 'mouse' && i !== index) showSlide(i);
     };
     numbers.append(key);
   }
   showSlide(0);
 }
+// The two owned apps live on github.io. On the custom domain, load only
+// verified HTML from those exact releases, resolving assets at their original URLs.
+// An updated or third-party app always opens as an ordinary external iframe.
+const releases = new Map([
+  ['https://godwasill.github.io/Gen-sounds/', 'sha256-QjCcbM3SvjJW1L2WUXAnaFxHjjdk8R1RW6QuSlmxy28='],
+  ['https://godwasill.github.io/SMS-3d/', 'sha256-ggdK2/FhKmsuUf03DIKt6eqZW4F9mLRrhwjuu47EkhQ='],
+]);
+async function mountProject(el, url) {
+  const integrity = releases.get(url);
+  if (integrity && ['vasiliykonkret.art','www.vasiliykonkret.art'].includes(location.hostname)) {
+    try {
+      const result = await fetch(url, {integrity, credentials:'omit', redirect:'error', signal:AbortSignal.timeout(8000)});
+      const html = await result.text();
+      if (frame !== el) return;
+      el.srcdoc = html.replace('<head>', '<head><base href="' + url + '">');
+      stage.append(el);
+      return;
+    } catch {
+      // An unverified build must stay on its own origin.
+    }
+  }
+  if (frame !== el) return;
+  el.src = url;
+  stage.append(el);
+}
+
 function openProject(card) {
   frame = document.createElement('iframe');
-  frame.title = card.querySelector('img').alt;
+  frame.title = card.getAttribute('aria-label') || card.querySelector('img').alt;
   frame.allow = 'autoplay; fullscreen';
   frame.onload = () => {
     bindAudio();
@@ -233,25 +330,35 @@ function openProject(card) {
       if (event.key === 'Escape' && !event.defaultPrevented) dismiss();
     });
   };
-  frame.src = card.href;
   external.href = card.href;
   external.hidden = false;
-  slide.hidden = true;
+  canvas.hidden = true;
   mute.disabled = true;
   nav.append(mute);
-  stage.append(frame);
+  mountProject(frame,card.href);
 }
 for (const card of main.querySelectorAll('a.card')) {
   card.setAttribute('aria-haspopup', 'dialog');
-  card.addEventListener('click', event => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !gallery.showModal) return;
-    event.preventDefault();
-    playCover(null);
-    if (card.dataset.cover) openProject(card);
-    else openGallery(card);
-    gallery.showModal();
+  if (!card.dataset.slides) continue;
+  card.items = Array.from({length:Number(card.dataset.slides)}, (_,i) => {
+    if (i === 1 && card.dataset.long) return {src:card.dataset.long, long:true};
+    return {src:card.href.replace(/-1\.webp$/, '-' + (i+1) + '.webp')};
   });
 }
+main.addEventListener('click', event => {
+  const card = event.target.closest('a.card');
+  if (!card || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !gallery.showModal) return;
+  event.preventDefault();
+  hovered = null;
+  playCover(null);
+  if (card.hasAttribute('data-project')) openProject(card);
+  else openGallery(card);
+  gallery.showModal();
+});
+loadCatalogue(main,ru).then(() => {
+  cards = [...main.querySelectorAll('[data-cover]')];
+  updateCovers();
+}).catch(error => console.warn('Using built-in portfolio', error));
 
 function dismiss() {
   if (frame) {
@@ -265,7 +372,9 @@ function dismiss() {
     gallery.before(mute);
   }
   slide.removeAttribute('src');
-  slide.hidden = false;
+  mute.hidden = false;
+  canvas.hidden = false;
+  stage.querySelector('video')?.remove();
   numbers.replaceChildren();
   gallery.close();
   updateCovers();
@@ -277,21 +386,94 @@ gallery.oncancel = event => {
 };
 gallery.onkeydown = event => {
   if (frame) return;
+  if (canvas.classList.contains('long') && ['ArrowDown','ArrowUp','PageDown','PageUp'].includes(event.key)) {
+    event.preventDefault();
+    const step = event.key.startsWith('Page') ? scrollArea.clientHeight * .85 : 60;
+    scrollArea.scrollBy(0, event.key.endsWith('Up') ? -step : step);
+  }
   if (event.key === 'ArrowLeft') showSlide(index - 1);
   if (event.key === 'ArrowRight') showSlide(index + 1);
 };
 gallery.onclick = event => {
-  if ([gallery, stage, nav].includes(event.target)) dismiss();
+  if (event.target.closest('button, a, video, .track')) return;
+  if (frame) {
+    if ([gallery,stage,nav].includes(event.target)) dismiss();
+    return;
+  }
+  if (!hover.matches || event.pointerType === 'touch') {
+    if (event.clientY <= stage.getBoundingClientRect().bottom && count > 1) {
+      if (event.clientX < innerWidth * .22) return showSlide(index-1);
+      if (event.clientX > innerWidth * .78) return showSlide(index+1);
+    }
+  }
+  if (event.target !== slide) dismiss();
 };
 let start;
 stage.ontouchstart = event => {
-  start = event.touches.length === 1 ? event.touches[0] : null;
+  start = null;
+  if (frame || event.touches.length !== 1 || event.target.closest('.track, video')) return;
+  const finger = event.touches[0];
+  const long = canvas.classList.contains('long') && scrollArea.contains(event.target);
+  start = {
+    x:finger.clientX, y:finger.clientY,
+    top:!long || scrollArea.scrollTop <= 1,
+    bottom:!long || scrollArea.scrollTop + scrollArea.clientHeight >= scrollArea.scrollHeight - 1
+  };
 };
+stage.addEventListener('touchmove', event => {
+  if (!start || !event.cancelable) return;
+  const {clientX,clientY} = event.touches[0];
+  const dy = clientY - start.y;
+  if (Math.abs(clientX-start.x) > Math.abs(dy) || (dy>0 ? start.top : start.bottom)) event.preventDefault();
+}, {passive:false});
 stage.ontouchcancel = () => { start = null; };
 stage.ontouchend = event => {
   if (!start || frame) return;
-  const dx = event.changedTouches[0].clientX - start.clientX;
-  const dy = event.changedTouches[0].clientY - start.clientY;
+  const {x,y,top,bottom} = start;
   start = null;
-  if (Math.abs(dx) > Math.max(50, Math.abs(dy) * 1.4)) dismiss();
+  const dx = event.changedTouches[0].clientX - x;
+  const dy = event.changedTouches[0].clientY - y;
+  if (Math.abs(dx) > Math.max(40, Math.abs(dy)*1.2)) {
+    if (count > 1) showSlide(index - Math.sign(dx));
+  } else if (Math.abs(dy) > Math.max(60, Math.abs(dx)*1.2) && (dy>0 ? top : bottom)) {
+    dismiss();
+  }
 };
+
+// Fit each line as a unit so AI and PRODUCER share one baseline and size.
+const lines = footer.querySelectorAll('h2 span');
+if (!ru) {
+  lines[0].textContent = 'MULTIMEDIA';
+  lines[1].textContent = 'AI PRODUCER';
+}
+const clock = footer.querySelector('.clock');
+const month = footer.querySelector('.month');
+const credits = footer.querySelector('.credits');
+const timeFormat = new Intl.DateTimeFormat('en-GB', {hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+const monthFormat = new Intl.DateTimeFormat(ru ? 'ru-RU' : 'en-US',{month:'long'});
+function updateClock() {
+  const now = new Date();
+  clock.textContent = timeFormat.format(now);
+  month.textContent = monthFormat.format(now) + ' ' + now.getFullYear();
+  setTimeout(updateClock, 1000 - now.getMilliseconds());
+}
+function liftMute() {
+  if (footer.hidden) return;
+  const rect = credits.getBoundingClientRect();
+  const lift = Math.min(rect.height, Math.max(0,innerHeight-rect.top));
+  mute.style.setProperty('--lift', lift + 'px');
+  const heading = lines[0].parentElement.getBoundingClientRect();
+  const edge = innerHeight - lift - 12;
+  mute.classList.toggle('over-title', heading.top < edge && heading.bottom > edge - mute.offsetHeight);
+}
+function resizeFooter() {
+  if (footer.hidden) return;
+  for (const line of lines) {
+    const scale = line.parentElement.clientWidth / line.offsetWidth;
+    line.style.transform = 'scaleX(' + scale + ')';
+  }
+  liftMute();
+}
+document.fonts.ready.then(resizeFooter);
+new ResizeObserver(resizeFooter).observe(footer);
+window.addEventListener('scroll',liftMute,{passive:true});

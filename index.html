@@ -6,9 +6,10 @@
   <meta name="theme-color" content="#a1ff00">
   <title>Василий Конкрет — дизайн и интерактивные проекты</title>
   <meta name="description" content="Портфолио Василия Конкрета. Айдентика, веб-дизайн, генеративная музыка и интерактивные пространства.">
-  <link rel="preload" href="assets/fonts/roboto-flex-ui.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=2">
-  <script defer blocking="render" src="portfolio.js?v=2"></script>
+  <link rel="preload" href="assets/fonts/roboto-flex-ui.woff2?v=3" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css?v=3">
+  <script defer src="catalog.js?v=3"></script>
+  <script defer blocking="render" src="portfolio.js?v=3"></script>
 </head>
 <body>
   <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -25,6 +26,7 @@
     </defs>
   </svg>
   <header>
+    <img class="logo" src="assets/logo.svg" alt="" width="365" height="269">
     <h1><span><b>КОНКРЕТ</b></span> <span><b>ВАСИЛИ<i>Й</i></b></span></h1>
   </header>
   <section class="intro" hidden aria-label="Продолжить">
@@ -38,31 +40,31 @@
     </button>
   </section>
   <main aria-label="Проекты">
-    <a class="card" data-cover="gen1" href="https://godwasill.github.io/Gen-sounds/">
+    <a class="card" data-id="gen1" data-project data-cover="gen1" href="https://godwasill.github.io/Gen-sounds/">
       <picture>
         <source media="(max-width:620px)" srcset="assets/covers/gen1-tall.webp">
         <img src="assets/covers/gen1-wide.webp" alt="Техноголова — генератор техно" data-en="Techno Head — techno generator" fetchpriority="high">
       </picture>
     </a>
-    <a class="card" data-cover="osm-expo" href="https://godwasill.github.io/SMS-3d/">
-      <picture>
-        <source media="(max-width:620px)" srcset="assets/covers/osm-expo-tall.webp">
-        <img src="assets/covers/osm-expo-wide.webp" alt="Общество сакральной машины — 3D-выставка" data-en="Sacred Machine Society — 3D exhibition" fetchpriority="high">
-      </picture>
-    </a>
-    <a class="card metro" href="assets/works/metro-1.webp" data-slides="3">
+    <a class="card metro" data-id="metro" href="assets/works/metro-1.webp" data-slides="3">
       <picture>
         <source media="(max-width:620px)" srcset="assets/works/metro-2.webp">
         <img src="assets/works/metro.webp" alt="Metrobombing — капсульная коллекция" data-en="Metrobombing — capsule collection">
       </picture>
     </a>
-    <a class="card synchron" href="assets/works/synchron-1.webp" data-slides="3">
+    <a class="card" data-id="osm-expo" data-project data-cover="osm-expo" href="https://godwasill.github.io/SMS-3d/">
+      <picture>
+        <source media="(max-width:620px)" srcset="assets/covers/osm-expo-tall.webp">
+        <img src="assets/covers/osm-expo-wide.webp" alt="Общество сакральной машины — 3D-выставка" data-en="Sacred Machine Society — 3D exhibition" fetchpriority="high">
+      </picture>
+    </a>
+    <a class="card synchron" data-id="synchron" href="assets/works/synchron-1.webp" data-slides="3">
       <img src="assets/works/synchron.webp" alt="Synchron — айдентика" data-en="Synchron — visual identity">
     </a>
-    <a class="card print" href="assets/works/reality-1.webp" data-slides="1">
+    <a class="card print" data-id="reality" href="assets/works/reality-1.webp" data-slides="1">
       <img src="assets/works/reality.webp" alt="Принт «Сражаться с реальностью больше не нужно»" data-en="No need to fight reality anymore — print" loading="lazy">
     </a>
-    <a class="card ocean" href="assets/works/ocean-1.webp" data-slides="3">
+    <a class="card ocean" data-id="ocean" href="assets/works/ocean-1.webp" data-slides="3">
       <img src="assets/works/ocean.webp" alt="Ocean — дизайн упаковки и графика" data-en="Ocean — packaging and graphics" loading="lazy">
     </a>
     <a class="contact" href="https://t.me/raw_was" target="_blank" rel="noopener" aria-label="Написать мне в Telegram">
@@ -73,24 +75,34 @@
       <img src="assets/contact/touch.svg" alt="touch">
       <img src="assets/contact/left.svg" alt="">
     </a>
-    <a class="card xpanceo" href="assets/works/xpanceo-1.webp" data-slides="3">
+    <a class="card xpanceo" data-id="xpanceo" href="assets/works/xpanceo-1.webp" data-slides="3">
       <img src="assets/works/xpanceo-portrait.webp" alt="XPANCEO — сайт умных контактных линз" data-en="XPANCEO — smart contact lens website" loading="lazy">
     </a>
-    <a class="card azbil" href="assets/works/azbil-1.webp" data-slides="3">
+    <a class="card azbil" data-id="azbil" data-long="assets/projects/azbil/02-long.webp" href="assets/works/azbil-1.webp" data-slides="3">
       <img src="assets/works/azbil.webp" alt="Дарья Азбиль — сайт-портфолио" data-en="Daria Azbil — portfolio website" loading="lazy">
     </a>
-    <a class="card symbol" href="assets/works/symbol-1.webp" data-slides="1">
+    <a class="card symbol" data-id="symbol" href="assets/works/symbol-1.webp" data-slides="1">
       <img src="assets/works/symbol.webp" alt="Symbol — графический знак" data-en="Symbol — graphic mark" loading="lazy">
     </a>
-    <div class="card" aria-hidden="true"></div>
-    <div class="card" aria-hidden="true"></div>
-    <div class="card" aria-hidden="true"></div>
   </main>
+  <footer hidden>
+    <h2><span>МУЛЬТИМЕДИА</span> <span>ИИ-ПРОДЮСЕР</span></h2>
+    <div class="footer-space"><div class="credits">
+      <span>©</span>
+      <time class="clock"></time>
+      <time class="month"></time>
+    </div></div>
+  </footer>
   <button type="button" class="mute" aria-label="Звук" aria-pressed="false" hidden>
     <svg viewBox="0 0 32 32" aria-hidden="true"><use href="#sound-off"/></svg>
   </button>
   <dialog aria-label="Просмотр работы">
-    <div class="stage"><img class="slide" alt=""></div>
+    <div class="stage">
+      <div class="canvas">
+        <div class="scroll"><img class="slide" alt="" draggable="false"></div>
+        <div class="track" aria-hidden="true"><div></div></div>
+      </div>
+    </div>
     <nav aria-label="Галерея">
       <div class="numbers"></div>
       <a class="external" target="_blank" rel="noopener" aria-label="Открыть в новом окне" hidden>
