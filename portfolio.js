@@ -53,12 +53,90 @@ let frame = null;
 let syncProject = null;
 let disconnect = null;
 
+// Keep one media element for autoplay permission, but ramp its output before
+// changing sources. Web Audio also works on iOS, where video.volume is fixed.
+const fadeOutMs = 60;
+const fadeInMs = 90;
+let audioContext = null;
+let coverGain = null;
+let envelope = null;
+let volumeTimer = null;
+let soundTimer = null;
+let switchTimer = null;
+let wantedCover = null;
+let restartCover = false;
+
+function enableCoverAudio() {
+  if (!coverGain) {
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (Audio) {
+      try {
+        const context = new Audio();
+        const gain = context.createGain();
+        gain.gain.value = 0;
+        gain.connect(context.destination);
+        const source = context.createMediaElementSource(video);
+        source.connect(gain);
+        clearInterval(volumeTimer);
+        video.volume = 1;
+        audioContext = context;
+        coverGain = gain;
+        envelope = null;
+      } catch {
+        // Older browsers can still use the native media volume below.
+      }
+    }
+  }
+  if (audioContext && audioContext.state !== 'running') {
+    audioContext.resume().catch(() => {});
+  }
+}
+
+function fadeCover(target, ms = fadeInMs) {
+  clearInterval(volumeTimer);
+  if (coverGain) {
+    const now = audioContext.currentTime;
+    const p = envelope ? Math.min(1, Math.max(0,
+      (now - envelope.start) / Math.max(.000001, envelope.end - envelope.start))) : 1;
+    const from = envelope ? envelope.from + (envelope.to - envelope.from) * p : coverGain.gain.value;
+    const param = coverGain.gain;
+    param.cancelScheduledValues(now);
+    param.setValueAtTime(ms ? from : target, now);
+    if (ms) param.linearRampToValueAtTime(target, now + ms / 1000);
+    envelope = ms ? {from, to:target, start:now, end:now + ms / 1000} : null;
+    return;
+  }
+  const from = video.volume;
+  const start = performance.now();
+  if (!ms || from === target) { video.volume = target; return; }
+  volumeTimer = setInterval(() => {
+    const p = Math.min(1, (performance.now() - start) / ms);
+    video.volume = from + (target - from) * p;
+    if (p === 1) clearInterval(volumeTimer);
+  }, 8);
+}
+
+function restoreCoverSound() {
+  if (sound && active && switchTimer === null && !video.paused &&
+      video.readyState >= video.HAVE_FUTURE_DATA) {
+    fadeCover(1);
+  }
+}
+
 function setSound(enabled) {
   sound = enabled;
   mute.setAttribute('aria-pressed', String(sound));
   mute.title = sound ? text('Выключить звук','Mute') : text('Включить звук','Unmute');
   mute.querySelector('use').setAttribute('href', sound ? '#sound-on' : '#sound-off');
-  video.muted = !sound;
+  clearTimeout(soundTimer);
+  if (sound) {
+    enableCoverAudio();
+    video.muted = false;
+    restoreCoverSound();
+  } else {
+    fadeCover(0, fadeOutMs);
+    soundTimer = setTimeout(() => { if (!sound) video.muted = true; }, fadeOutMs + 10);
+  }
 }
 mute.onclick = () => {
   setSound(!sound);
@@ -69,6 +147,8 @@ mute.onclick = () => {
 let playRequest = 0;
 function startVideo() {
   const request = ++playRequest;
+  fadeCover(0, 0);
+  video.muted = !sound;
   active.setAttribute('aria-busy', 'true');
   video.play().catch(error => {
     if (request !== playRequest || !active) return;
@@ -84,16 +164,51 @@ function startVideo() {
 video.onwaiting = () => {
   if (active && !video.paused && video.readyState < video.HAVE_FUTURE_DATA) {
     active.setAttribute('aria-busy', 'true');
+    fadeCover(0, fadeOutMs);
   }
 };
 video.onplaying = () => {
   if (!active || video.paused || video.readyState < video.HAVE_FUTURE_DATA) return;
   active.removeAttribute('aria-busy');
   video.classList.add('ready');
+  restoreCoverSound();
 };
 
-function playCover(card) {
-  if (active === card) return;
+function playCover(card, immediate = false) {
+  wantedCover = card;
+  if (immediate) {
+    clearTimeout(switchTimer);
+    switchTimer = null;
+    restartCover = false;
+    switchCover(card);
+    return;
+  }
+  if (active === card && !restartCover) {
+    if (switchTimer !== null) {
+      clearTimeout(switchTimer);
+      switchTimer = null;
+      if (active && video.paused) startVideo();
+      else restoreCoverSound();
+    }
+    return;
+  }
+  // Scroll/hover can change rapidly: the latest selection wins.
+  if (switchTimer !== null) return;
+  if (active && sound && !video.paused && !video.muted) {
+    fadeCover(0, fadeOutMs);
+    switchTimer = setTimeout(() => {
+      switchTimer = null;
+      restartCover = false;
+      switchCover(wantedCover);
+    }, fadeOutMs + 15);
+  } else {
+    restartCover = false;
+    switchCover(card);
+  }
+}
+
+function switchCover(card) {
+  fadeCover(0, 0);
   ++playRequest;
   active?.removeAttribute('aria-busy');
   video.pause();
@@ -145,9 +260,9 @@ function updateCovers() {
   playCover(best);
 }
 video.onended = () => {
-  if (!active) return;
+  if (!active || switchTimer !== null) return;
   touchIndex = (cards.indexOf(active) + 1) % cards.length;
-  playCover(null);
+  playCover(null, true);
   updateCovers();
 };
 function enter(enabled) {
@@ -182,7 +297,7 @@ main.addEventListener('focusout', restoreHover);
 window.addEventListener('focus', restoreHover);
 window.addEventListener('blur', () => setHovered(null));
 phone.addEventListener('change', () => {
-  playCover(null);
+  restartCover = true;
   updateCovers();
 });
 hover.addEventListener('change', () => {
@@ -192,7 +307,7 @@ hover.addEventListener('change', () => {
 reduced.addEventListener('change', updateCovers);
 document.addEventListener('visibilitychange', updateCovers);
 window.addEventListener('pageshow', updateCovers);
-window.addEventListener('pagehide', () => playCover(null));
+window.addEventListener('pagehide', () => playCover(null, true));
 window.addEventListener('scroll', updateCovers, {passive:true});
 window.addEventListener('resize', updateCovers);
 
