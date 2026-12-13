@@ -10,9 +10,9 @@
   <title>KONKRET VASILIY — дизайн и интерактивные проекты</title>
   <meta name="description" content="Портфолио KONKRET VASILIY. Айдентика, веб-дизайн, генеративная музыка и интерактивные пространства.">
   <link rel="preload" href="assets/fonts/roboto-flex-ui.woff2?v=3" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=6">
   <script defer src="catalog.js?v=3"></script>
-  <script defer blocking="render" src="portfolio.js?v=4"></script>
+  <script defer blocking="render" src="portfolio.js?v=6"></script>
 </head>
 <body>
   <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -100,9 +100,9 @@
     <svg viewBox="0 0 32 32" aria-hidden="true"><use href="#sound-off"/></svg>
   </button>
   <dialog aria-label="Просмотр работы">
-    <div class="stage">
+    <div class="stage" tabindex="-1" autofocus>
       <div class="canvas">
-        <div class="scroll"><img class="slide" alt="" draggable="false"></div>
+        <div class="scroll"></div>
         <div class="track" aria-hidden="true"><div></div></div>
       </div>
     </div>
@@ -113,7 +113,7 @@
           <path d="M5 27 26 6M6 6h20v20" fill="none" stroke="currentColor" stroke-width="4"/>
         </svg>
       </a>
-      <button type="button" class="close" aria-label="Закрыть" autofocus>×</button>
+      <button type="button" class="close" aria-label="Закрыть">×</button>
     </nav>
   </dialog>
 </body>

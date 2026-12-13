@@ -6,6 +6,7 @@
 }
 
 * { box-sizing: border-box }
+::selection { color: black; background: #ff5800 }
 [hidden] { display: none !important }
 :root {
   --lime: #a1ff00;
@@ -90,7 +91,26 @@ main { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)) }
   height: 100%;
   object-fit: cover;
 }
-.card video { opacity: 0 }
+.card video { opacity: 0; pointer-events: none }
+/* Show a moving segment only while playback or the selected slide is pending. */
+.card[aria-busy="true"]::before, .canvas[aria-busy="true"]::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: auto 0 0;
+  height: 4px;
+  background: linear-gradient(var(--lime),var(--lime)) left / 36% 100% no-repeat black;
+  pointer-events: none;
+  animation: loading .78s ease-in-out .12s infinite alternate, reveal-bar .12s step-end backwards;
+}
+@keyframes reveal-bar { from { visibility: hidden } to { visibility: visible } }
+@keyframes loading {
+  from { background-position: left }
+  to { background-position: right }
+}
+@media (prefers-reduced-motion:reduce) {
+  .card[aria-busy="true"]::before, .canvas[aria-busy="true"]::before { animation: none }
+}
 .card video.ready, .card video.poster { opacity: 1 }
 .card[data-slides] { --zoom: 1.14 }
 .card.metro { --zoom: 1.1 }
@@ -189,7 +209,10 @@ button.mute {
   z-index: 2;
 }
 nav .mute { position: absolute }
-.numbers [aria-current="true"] { color: var(--lime); background: black; border: 1px solid var(--lime) }
+.numbers [aria-current="true"] { color: var(--lime); background: black }
+.stage:focus, nav button:focus-visible, nav .external:focus-visible { outline: none }
+nav button:focus-visible, nav .external:focus-visible { background: white }
+.numbers [aria-current="true"]:focus-visible { text-decoration: underline }
 @media (hover:hover) and (pointer:fine) {
   /* Match both page edges if the browser still draws a bounce. */
   html { overscroll-behavior-y: none; background: var(--lime) }
